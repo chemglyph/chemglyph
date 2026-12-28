@@ -41,10 +41,6 @@ KNOWN_LAYOUT_LIMITS = {
     # layouts place atoms, not label boxes; label-aware placement is the fix.
     "alpha-cyclodextrin",
     "beta-cyclodextrin",
-    "amphotericin B",
-    "forskolin",  # two OH labels on neighbouring axial positions
-    "rifampicin",
-    "sitagliptin",  # H2N against an aryl F
 }
 
 # Bonds the clipper leaves as RDKit drew them, with a warning.

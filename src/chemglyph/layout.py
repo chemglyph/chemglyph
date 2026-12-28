@@ -56,6 +56,7 @@ class LayoutReport:
     counts: dict[str, int] = field(default_factory=dict)
     examples: list[str] = field(default_factory=list)
     added_hydrogens: list[int] = field(default_factory=list)
+    unevenness: float = 0.0  # sum of squared length errors, in units of 15%
 
     @property
     def severe(self) -> int:
@@ -69,7 +70,7 @@ class LayoutReport:
         :func:`add_stereo_hydrogens` can usually repair it.
         """
         lost = self.counts.get("stereo_lost", 0)
-        return 100.0 * (self.severe - lost) + 10.0 * lost + self.counts.get("uneven_bonds", 0)
+        return 100.0 * (self.severe - lost) + 10.0 * lost + min(self.unevenness, 90.0)
 
 
 def check_layout(mol: Chem.Mol) -> LayoutReport:
@@ -147,7 +148,11 @@ def check_layout(mol: Chem.Mol) -> LayoutReport:
             report.counts["atom_in_ring"] += 1
             _note(report, f"atom {atom} sits inside ring {tuple(ring)}")
 
-    report.counts["uneven_bonds"] = int((np.abs(lengths / mean - 1.0) > 0.15).sum())
+    error = np.abs(lengths / mean - 1.0)
+    report.counts["uneven_bonds"] = int((error > 0.15).sum())
+    # One bond at half length (labels then collide) is worse than several
+    # that are slightly off, so the score squares the error.
+    report.unevenness = float(((error[error > 0.15] / 0.15) ** 2).sum())
     if stereo_lost(mol):
         report.counts["stereo_lost"] = 1
         _note(report, "the wedges of this layout do not fix every stereocentre")
@@ -205,8 +210,9 @@ def best_layout(mol: Chem.Mol, repair=None) -> tuple[str, LayoutReport]:
     A bridged ring system that RDKit has a ring template for is drawn from
     the template, the conventional perspective drawing, and is not repaired
     (the repair would flatten the perspective), unless its wedges lose a
-    stereocentre; then it competes with the other layouts. Otherwise CoordGen, RDKit's
-    own depictor, and RDKit with seeded flip sampling are scored by
+    stereocentre; then it competes with the other layouts. A cage without a
+    template is drawn as a projection. Otherwise CoordGen, RDKit's own
+    depictor, and RDKit with seeded flip sampling are scored by
     :func:`check_layout` (each after ``repair``), and the lowest score wins;
     ties keep the earlier candidate.
     """
@@ -216,6 +222,15 @@ def best_layout(mol: Chem.Mol, repair=None) -> tuple[str, LayoutReport]:
         if not report.counts.get("stereo_lost"):
             return "ring-template", report
         candidates.append(("ring-template", mol.GetConformer().GetPositions().copy(), report))
+    small_rings = all(len(ring) <= 8 for ring in mol.GetRingInfo().AtomRings())
+    if not candidates and small_rings and _mostly_cage(mol) and _project(mol):
+        # Cages (adamantane, cubane) have no good flat drawing; chemists draw
+        # them in perspective, which is what a projection of 3D coordinates is.
+        # Macrocycles (cryptands, phthalocyanine) do have one, tried below.
+        report = check_layout(mol)
+        if not report.severe:
+            return "projection", report
+        candidates.append(("projection", mol.GetConformer().GetPositions().copy(), report))
     for name in ("coordgen", "rdkit", "rdkit-sampled"):
         if not _compute(mol, name):
             continue
@@ -227,9 +242,7 @@ def best_layout(mol: Chem.Mol, repair=None) -> tuple[str, LayoutReport]:
         candidates.append((name, mol.GetConformer().GetPositions().copy(), report))
         if report.score == 0:
             break  # a clean layout earlier in the preference order wins outright
-    if candidates and min(c[2].severe for c in candidates) and _mostly_cage(mol):
-        # Cages (adamantane, cubane) have no good flat drawing; chemists draw
-        # them in perspective, which is what a projection of 3D coordinates is.
+    if not small_rings and min(c[2].severe for c in candidates) and _mostly_cage(mol):
         if _project(mol):
             report = check_layout(mol)
             candidates.append(("projection", mol.GetConformer().GetPositions().copy(), report))
@@ -238,6 +251,43 @@ def best_layout(mol: Chem.Mol, repair=None) -> tuple[str, LayoutReport]:
     for index, (x, y, z) in enumerate(positions):
         conformer.SetAtomPosition(index, (float(x), float(y), float(z)))
     return name, report
+
+
+def other_layouts(mol: Chem.Mol, repair=None):
+    """Yield further layouts of a molecule whose labels collide in the best one.
+
+    Labels are horizontal text, so turning a layout can be enough to free
+    them: first the current layout in 30 degree steps, then other layouts,
+    each upright and turned. ``mol`` is left alone; each copy is yielded with
+    its method name. Only layouts without a severe geometric problem count.
+    """
+    turns = (90, 30, -30, 60, -60)
+    sources: list[tuple[str, Chem.Mol]] = [("", Chem.Mol(mol))]
+    for name, seed in (("coordgen", 0), ("rdkit", 0), *(("rdkit-sampled", s) for s in (42, 7, 19))):
+        copy = Chem.Mol(mol)
+        if not _compute(copy, name, seed=seed or 42):
+            continue
+        if not np.isfinite(copy.GetConformer().GetPositions()).all():
+            continue
+        if repair is not None:
+            repair(copy)
+        sources.append((name, copy))
+    for name, source in sources:
+        if check_layout(source).severe:
+            continue
+        for turn in (*(() if name == "" else (0,)), *turns):
+            turned = Chem.Mol(source)
+            _turn(turned, turn)
+            yield (f"{name}, turned {turn}" if turn else name).lstrip(", "), turned
+
+
+def _turn(mol: Chem.Mol, degrees: float) -> None:
+    if not degrees:
+        return
+    c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+    conformer = mol.GetConformer()
+    for index, (x, y, _) in enumerate(conformer.GetPositions()):
+        conformer.SetAtomPosition(index, (float(c * x - s * y), float(s * x + c * y), 0.0))
 
 
 def space_fragments(mol: Chem.Mol) -> None:
@@ -456,7 +506,7 @@ def _template_applies(mol: Chem.Mol) -> bool:
     return not np.allclose(plain, mol.GetConformer().GetPositions(), atol=1e-3)
 
 
-def _compute(mol: Chem.Mol, name: str) -> bool:
+def _compute(mol: Chem.Mol, name: str, seed: int = 42) -> bool:
     try:
         if name == "coordgen":
             rdDepictor.SetPreferCoordGen(True)
@@ -471,7 +521,7 @@ def _compute(mol: Chem.Mol, name: str) -> bool:
                 forceRDKit=True,
                 nFlipsPerSample=3,
                 nSample=50,
-                sampleSeed=42,
+                sampleSeed=seed,
                 permuteDeg4Nodes=True,
             )
     except (TypeError, RuntimeError, ValueError, IndexError):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import itertools
 import math
 import re
 import warnings as _warnings
@@ -19,6 +20,7 @@ from .layout import (
     add_stereo_hydrogens,
     best_layout,
     check_layout,
+    other_layouts,
     space_fragments,
 )
 from .metadata import identity
@@ -115,20 +117,32 @@ def render_molecule(
         if "<" in number or ">" in number or "\n" in number:
             raise ChemGlyphRenderError("number must be plain text on one line, e.g. '12a'")
     mol, layout = _prepare_for_drawing(_parse_structure(structure))
-    result = _render_with_profile(
-        mol,
-        PROFILES[style],
-        _normalize_fmt(fmt),
-        layout=layout,
-        size=size,
-        transparent=transparent,
-        show_atom_indices=show_atom_indices,
-        highlight_atoms=highlight_atoms,
-        dpi=dpi,
-        name=name,
-        abbreviations=groups,
-        number=number or None,
-    )
+
+    def render(mol: Chem.Mol, layout: tuple[str, LayoutReport]) -> RenderResult:
+        return _render_with_profile(
+            mol,
+            PROFILES[style],
+            _normalize_fmt(fmt),
+            layout=layout,
+            size=size,
+            transparent=transparent,
+            show_atom_indices=show_atom_indices,
+            highlight_atoms=highlight_atoms,
+            dpi=dpi,
+            name=name,
+            abbreviations=groups,
+            number=number or None,
+        )
+
+    result = render(mol, layout)
+    if layout[0] != "input" and result.report["layout"]["problems"].get("label_overlaps"):
+        better = _layout_without_overlaps(mol, layout, PROFILES[style])
+        if better is not None:
+            again = render(*better)
+            if again.report["verified"] and (
+                again.report["layout"]["severe"] < result.report["layout"]["severe"]
+            ):
+                result = again
     result.warnings[:0] = renamed
     return result
 
@@ -323,6 +337,37 @@ class _DrawnForm:
     highlight_atoms: list[int] | None
     show_atom_indices: bool
     layout: LayoutReport | None  # re-checked layout when it differs from the input's
+
+
+def _layout_without_overlaps(
+    mol: Chem.Mol, layout: tuple[str, LayoutReport], profile: Profile
+) -> tuple[Chem.Mol, tuple[str, LayoutReport]] | None:
+    """The first other layout whose labels do not collide, or the one with fewest collisions.
+
+    Collisions are only known after drawing, from the label outlines, so each
+    candidate is drawn; the number of tries falls with size.
+    """
+    from .engine import draw
+
+    method, report = layout
+    best: tuple[int, Chem.Mol, str] | None = None
+    tries = 36 if mol.GetNumHeavyAtoms() <= 60 else 8
+    for name, candidate in itertools.islice(
+        other_layouts(mol, repair=_repair_ring_embeddings), tries
+    ):
+        if len(Chem.GetMolFrags(candidate)) > 1:
+            space_fragments(candidate)
+        overlaps = len(draw(candidate, profile).label_overlaps)
+        if best is None or overlaps < best[0]:
+            label = f"{method}, {name}" if name.startswith("turned") else name
+            best = (overlaps, candidate, label)
+        if overlaps == 0:
+            break
+    if best is None:
+        return None
+    checked = check_layout(best[1])
+    checked.added_hydrogens = report.added_hydrogens
+    return best[1], (best[2], checked)
 
 
 def _drawn_form(mol, abbreviated, highlight_atoms, show_atom_indices) -> _DrawnForm:

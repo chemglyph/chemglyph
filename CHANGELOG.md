@@ -6,7 +6,20 @@ comparing every file in the published sdist against the repository history.
 
 ## Unreleased
 
+### Changed
+
+- When labels collide in the chosen layout, the drawing is tried again
+  turned and in other layouts until they do not. Amphotericin B, forskolin,
+  rifampicin, and sitagliptin left the corpus's known limitations.
+- Cages without a ring template (amantadine) are always drawn as a
+  projection of their 3D shape.
+
 ### Fixed
+
+- RDKit 2026.09.3 changed some layouts: nifedipine's nitro labels ran into
+  each other and amantadine's cage was bent by the ring repair. Layout
+  scoring now weighs one badly shortened bond above several slightly uneven
+  ones.
 
 - English names resolve again: `parse_name` and the `name=` check called a
   function py2opsin does not have, so with `chemglyph[opsin]` installed every

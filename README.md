@@ -226,12 +226,12 @@ on every commit.
 
 ## Known limitations
 
-- 14 of the 416 corpus structures have a layout problem that is reported
+- 10 of the 416 corpus structures have a layout problem that is reported
   with a warning: helicene and fullerene (no planar drawing); BINAP,
   morphine, codeine, paclitaxel, vinblastine, tetrodotoxin (crowded
-  polycycles); and cyclodextrins, amphotericin B, forskolin, rifampicin,
-  sitagliptin (labels in crowded places). Passing a molfile with your own
-  coordinates avoids them. The list is in `tests/test_corpus.py`.
+  polycycles); and the alpha and beta cyclodextrins (labels in crowded
+  places). Passing a molfile with your own coordinates avoids them. The
+  list is in `tests/test_corpus.py`.
 - Reaction schemes still use the 0.1 renderer, not the fixed scale.
 - Full automatic Chinese name-to-structure parsing is not implemented;
   Chinese names resolve through a small built-in dictionary plus an optional

@@ -149,3 +149,28 @@ def test_cages_are_drawn_in_perspective_without_problems(smiles: str) -> None:
     carbons = {a.GetIdx() for a in Chem.MolFromSmiles(smiles).GetAtoms() if a.GetSymbol() == "C"}
     labelled = {int(i) for i in re.findall(r"<path class='atom-(\d+)' d=", result.data)}
     assert not carbons & labelled
+
+
+@pytest.mark.parametrize(
+    "smiles",
+    [
+        # nifedipine: the nitro N and O- labels collided under RDKit 2026.09.3
+        "COC(=O)C1=C(C)NC(C)=C(C(=O)OC)C1c1ccccc1[N+](=O)[O-]",
+        # sitagliptin: H2N ran into a ring F in the first layout
+        "N[C@@H](CC(=O)N1CCn2c(C1)nnc2C(F)(F)F)Cc1cc(F)c(F)cc1F",
+    ],
+)
+def test_colliding_labels_get_another_layout(smiles: str) -> None:
+    result = chemglyph.render_molecule(smiles, style="acs1996")
+    assert result.report["layout"]["severe"] == 0, result.warnings
+    assert result.report["verified"]
+
+
+def test_input_coordinates_are_never_replaced_to_free_labels() -> None:
+    ions = Chem.MolFromSmiles("[Na+].[Cl-]")
+    conformer = Chem.Conformer(2)
+    conformer.Set3D(False)
+    conformer.SetAtomPosition(1, (0.5, 0.0, 0.0))
+    ions.AddConformer(conformer)
+    result = chemglyph.render_molecule(Chem.MolToMolBlock(ions), style="acs1996")
+    assert result.report["layout"]["method"] == "input"
