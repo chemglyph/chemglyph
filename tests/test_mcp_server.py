@@ -59,6 +59,7 @@ def test_server_exposes_four_tools() -> None:
         "render_reaction",
         "validate_structure",
         "parse_name",
+        "render_equation",
     }
 
 
@@ -216,3 +217,23 @@ def test_render_molecule_abbreviates_on_request() -> None:
     text = next(item.text for item in result.content if item.type == "text")
     assert "abbreviations: Boc" in text
     assert "verified: True" in text
+
+
+def test_render_equation_reports_the_balance() -> None:
+    result = _call_tool("render_equation", {"equation": "H2 + O2 -> H2O", "save": False})
+    image, text = result.content
+    assert image.mime_type == "image/png"
+    assert "balance: unbalanced" in text.text
+    assert "suggested: 2 H2 + O2 -> 2 H2O" in text.text
+    result = _call_tool(
+        "render_equation", {"equation": "H2 + O2 -> H2O", "balance": True, "save": False}
+    )
+    assert "text: 2 H₂ + O₂ → 2 H₂O" in result.content[1].text
+
+
+def test_images_saved_in_one_second_are_all_kept(tmp_path, monkeypatch) -> None:
+    from chemglyph.mcp_server import _save_png
+
+    monkeypatch.setenv("CHEMGLYPH_MCP_SAVE_DIR", str(tmp_path))
+    paths = {_save_png(b"image %d" % n) for n in range(5)}
+    assert len(paths) == len(list(tmp_path.iterdir())) == 5

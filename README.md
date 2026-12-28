@@ -106,6 +106,22 @@ wrong SMILES from an AI model before the figure reaches a manuscript. Names
 resolve offline through the built-in Chinese dictionary or OPSIN, and in
 PubChem if you [turn that on](#naming).
 
+## Formulas and equations
+
+```python
+result = chemglyph.render_equation("N2 + H2 <=>[Fe][450 °C] NH3", style="acs1996")
+result.balance.status  # 'unbalanced'
+result.balance.suggestion  # 'N2 + 3 H2 <=>[Fe][450 °C] 2 NH3'
+result.text, result.latex  # Unicode, and \ce{...} for LaTeX
+chemglyph.render_equation("CaCO3 =[高温] CaO + CO2↑", fmt="pdf")
+```
+
+Letters match the atom labels of the structures. An unbalanced equation is
+drawn as you wrote it, with a warning and, when atoms and charge determine
+them, the coefficients that balance it; `balance=True` writes those in.
+Charges, hydrates, states, nuclides, ligands, radicals, and Chinese
+conditions are in [docs/equations.md](docs/equations.md).
+
 ## Reactions
 
 ```python

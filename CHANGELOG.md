@@ -8,6 +8,12 @@ comparing every file in the published sdist against the repository history.
 
 ### Added
 
+- Formulas and equations: `render_equation` typesets `2H2 + O2 -> 2H2O`,
+  `SO4^2- + Ba^2+ -> BaSO4 v`, or `CaCO3 =[高温] CaO + CO2↑` at the profiles'
+  scale as SVG, PNG, PDF, Unicode, or LaTeX (mhchem), checks atoms and
+  charge, and suggests coefficients. `parse_formula` gives composition, Hill
+  formula, and molar mass; `check_equation` the balance alone. Also an MCP
+  tool. Conditions can be in Chinese (a subset of Noto Sans SC is bundled).
 - Optional name lookup in PubChem for names OPSIN does not know or reads
   without their configuration: `online=True` in `parse_name`,
   `render_molecule`, and the new `resolve_name`, or `CHEMGLYPH_ONLINE=1`.
@@ -24,6 +30,7 @@ comparing every file in the published sdist against the repository history.
 
 ### Fixed
 
+- The MCP server overwrote an image saved within the same second.
 - RDKit 2026.09.3 changed some layouts: nifedipine's nitro labels ran into
   each other and amantadine's cage was bent by the ring repair. Layout
   scoring now weighs one badly shortened bond above several slightly uneven

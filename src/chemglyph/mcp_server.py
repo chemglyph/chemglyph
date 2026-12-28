@@ -22,7 +22,14 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ImageContent, TextContent
 
-from . import __version__, render_molecule, render_reaction, resolve_name, validate_structure
+from . import (
+    __version__,
+    render_equation,
+    render_molecule,
+    render_reaction,
+    resolve_name,
+    validate_structure,
+)
 from .errors import ChemGlyphError
 
 server = MCPServer(
@@ -116,6 +123,66 @@ def render_molecule_tool(
             )
         )
     return parts
+
+
+@server.tool(
+    name="render_equation",
+    description=(
+        "Typeset a chemical formula or equation written as text and check that it "
+        "balances. Use this for formulas and equations (H2SO4, 2H2 + O2 -> 2H2O), and "
+        "render_reaction for schemes with drawn structures. Notation: SO4^2- or Na+ "
+        "for charges, CuSO4.5H2O for hydrates, (aq) (s) (l) (g) for states, ' v' and "
+        "' ^' after a formula for precipitate and gas, ^{14}_{6}C for nuclides. "
+        "Arrows: ->, <=>, <->, or = as in Chinese textbooks, each with optional "
+        "conditions [above][below]. Example: "
+        '{"equation": "N2 + 3 H2 <=>[Fe][450 °C] 2 NH3"}. '
+        "Returns a PNG, the equation as Unicode and as LaTeX (mhchem), and the balance "
+        "of atoms and charge. An unbalanced equation is drawn as given, with suggested "
+        "coefficients when they are unique; set balance to true to draw those. Balanced "
+        "does not mean that the reaction happens. Conditions may be in Chinese "
+        "(=[高温]). Styles: 'screen' (default), 'acs1996', 'textbook'. The PNG is also "
+        "saved to Downloads/chemglyph unless save is false."
+    ),
+    structured_output=False,
+)
+def render_equation_tool(
+    equation: str,
+    style: str = "screen",
+    balance: bool = False,
+    max_width_pt: float | None = None,
+    transparent: bool = True,
+    save: bool = True,
+) -> list[ImageContent | TextContent]:
+    """MCP wrapper for :func:`chemglyph.render_equation`."""
+    try:
+        result = render_equation(
+            equation,
+            style=style,
+            fmt="png",
+            balance=balance,
+            max_width_pt=max_width_pt,
+            transparent=transparent,
+        )
+    except ChemGlyphError as exc:
+        return [_error(str(exc))]
+    lines = [
+        f"text: {result.text}",
+        f"latex: {result.latex}",
+        f"balance: {result.balance.status} ({result.balance.detail})",
+    ]
+    if result.balance.suggestion:
+        lines.append(f"suggested: {result.balance.suggestion}")
+    lines.append(f"warnings: {result.warnings}")
+    if save:
+        lines.append(f"Saved image to {_save_png(result.data)}")
+    return [
+        ImageContent(
+            type="image",
+            data=base64.b64encode(result.data).decode("ascii"),
+            mime_type="image/png",
+        ),
+        TextContent(type="text", text="\n".join(lines)),
+    ]
 
 
 @server.tool(
@@ -270,8 +337,14 @@ def _save_png(data: bytes) -> str:
     )
     directory.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-    path = directory / f"chemglyph_{stamp}.png"
-    path.write_bytes(data)
+    for number in range(1, 1000):  # several images can come within one second
+        path = directory / f"chemglyph_{stamp}{f'-{number}' if number > 1 else ''}.png"
+        try:
+            with path.open("xb") as stream:
+                stream.write(data)
+        except FileExistsError:
+            continue
+        break
     return str(path)
 
 
