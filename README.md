@@ -125,28 +125,28 @@ conditions are in [docs/equations.md](docs/equations.md).
 
 ## Reactions
 
+![Aspirin from phenol in two steps, ACS style](https://raw.githubusercontent.com/chemglyph/chemglyph/main/docs/images/aspirin_route.png)
+
 ```python
 spec = {
     "steps": [
         {
             "reactants": ["OC(=O)c1ccccc1O", "CC(=O)OC(C)=O"],
-            "products": ["CC(=O)Oc1ccccc1C(=O)O", "CC(=O)O"],
-            "conditions": {"above": "H₂SO₄ (cat.)", "below": "rt, 15 min"},
+            "products": [{"structure": "CC(=O)Oc1ccccc1C(=O)O", "number": "1"}],
+            "conditions": {"above": "H2SO4 (cat.)", "below": "rt, 15 min"},
             "yield": "89%",
-            "arrow": "forward",
         }
     ],
-    "style": "screen",
+    "style": "acs1996",
 }
-svg = chemglyph.render_reaction(spec)
+scheme = chemglyph.render_scheme(spec, "pdf")  # or svg, png, cdxml
+scheme.report["steps"][0]["only_in_reactants"]  # 'C2H4O2', the acetic acid left out
 ```
 
-Reaction schemes are not yet drawn at a fixed scale; that comes with the
-reaction phase of the roadmap.
-
-Conditions are pre-formatted Unicode text, so pass `H₂SO₄`, not `H2SO4`.
-ChemGlyph does not parse formulas out of text. The full schema
-(multi-step chains, equilibrium and retro arrows, line wrapping) is in
+All structures of a scheme have the same bond length and letter size, and a
+skeleton keeps its orientation along a route. Formulas in conditions get
+their subscripts. Routes, equilibrium, resonance, and retrosynthetic arrows,
+and the layout options are in
 [docs/reaction_schema.md](docs/reaction_schema.md).
 
 The aspirin demo writes a two-step route:
@@ -226,7 +226,8 @@ Claude Desktop registration (macOS:
 | Tool | Use it when | Returns |
 |---|---|---|
 | `render_molecule` | the user asks to draw one structure from SMILES/InChI/molblock | PNG image plus formula, MW, warnings (SVG source on request) |
-| `render_reaction` | the user asks for a reaction or synthesis route | PNG image of the reaction scheme |
+| `render_equation` | the user asks for a formula or an equation in text | PNG image, Unicode, LaTeX, and the balance |
+| `render_reaction` | the user asks for a reaction or synthesis route | PNG image of the scheme, checks, optional ChemDraw file |
 | `validate_structure` | a SMILES may be malformed and you need a repair | validation report JSON |
 | `parse_name` | the user gives a name like "aspirin" instead of SMILES | canonical SMILES or an error |
 
@@ -264,7 +265,6 @@ on every commit.
   polycycles); and the alpha and beta cyclodextrins (labels in crowded
   places). Passing a molfile with your own coordinates avoids them. The
   list is in `tests/test_corpus.py`.
-- Reaction schemes still use the 0.1 renderer, not the fixed scale.
 - Full automatic Chinese name-to-structure parsing is not implemented;
   Chinese names resolve through a small built-in dictionary plus an optional
   translator hook. English names resolve through OPSIN.
@@ -282,19 +282,19 @@ quality gates are in [docs/SPEC.md](docs/SPEC.md); release notes are in
   Document 1996 settings first), a verification report with every render,
   automated layout checks, abbreviations, compound numbers, PDF and MOL
   output.
-- 0.3: formulas and equations in mhchem syntax, with atom and charge
-  balance checks.
-- 0.4: reaction schemes on the shared scale, with an object API for
-  compounds and figures.
+- 0.3 (on main, not released yet): formulas and equations with balance
+  checks, reaction schemes on the shared scale, CDXML for ChemDraw, and
+  optional PubChem name lookup.
+- 0.4: one-click installation, an object API for compounds and figures, and
+  visual regression tests.
 - 0.5: mechanism (curved) arrows anchored to atoms and bonds.
 
 ## Non-goals
 
 No structure editor GUI (Ketcher/ChemDraw competition), no 3D visualization,
 no retrosynthesis or property prediction, no database search beyond the
-optional name lookup, and no
-automatic mechanism generation. The full list is in the project
-specification.
+optional name lookup, and no automatic mechanism generation. The full list
+is in the project specification.
 
 ## Development
 

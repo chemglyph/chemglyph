@@ -66,6 +66,8 @@ class Drawing:
     # What was drawn: kekulized, wedged, added hydrogens in place, in points.
     mol: Chem.Mol | None = None
     points_per_unit: float = 1.0  # points per unit of the input's coordinates
+    # Where the coordinates' (0, 0) lies in the SVG, in points.
+    origin_pt: tuple[float, float] = (0.0, 0.0)
 
 
 def font_file(bold: bool = False) -> str:
@@ -172,6 +174,10 @@ def draw(
         wedges_match_stereo=_wedges_match_stereo(prepared),
         mol=in_points(prepared, profile.bond_length_pt / mean),
         points_per_unit=profile.bond_length_pt / mean,
+        origin_pt=(
+            positions[0][0] / k - xs[0] * profile.bond_length_pt / mean,
+            positions[0][1] / k + ys[0] * profile.bond_length_pt / mean,
+        ),
     )
 
 

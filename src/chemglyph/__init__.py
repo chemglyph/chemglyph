@@ -5,7 +5,7 @@ from .formula import check_equation, parse_equation, parse_formula
 from .metadata import read_structure
 from .molecule import RenderResult, render_molecule
 from .naming import ResolvedName, parse_name, resolve_name
-from .reaction import render_reaction
+from .reaction import ReactionResult, render_reaction, render_scheme
 from .validate import ValidationReport, validate_structure
 
 __version__ = "0.2.0"
@@ -19,9 +19,11 @@ __all__ = [
     "render_equation",
     "render_molecule",
     "render_reaction",
+    "render_scheme",
     "resolve_name",
     "validate_structure",
     "EquationResult",
+    "ReactionResult",
     "RenderResult",
     "ResolvedName",
     "ValidationReport",

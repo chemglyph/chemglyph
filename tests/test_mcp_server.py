@@ -171,7 +171,7 @@ def test_render_reaction_falls_back_to_svg_when_rasterizer_disabled() -> None:
     svg = base64.b64decode(image.data).decode("utf-8")
     assert "chemglyph-arrow" in svg
     text = next(item for item in result.content if item.type == "text")
-    assert "SVG source below" in text.text
+    assert "SVG source:" in text.text
 
 
 def test_validate_structure_returns_report_text() -> None:

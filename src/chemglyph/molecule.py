@@ -45,6 +45,8 @@ class RenderResult:
     mol_weight: float
     warnings: list[str] = field(default_factory=list)
     report: dict = field(default_factory=dict)  # measurements (fixed-scale profiles)
+    # What a reaction scheme needs to place the drawing; not part of the API.
+    _parts: dict = field(default_factory=dict, repr=False, compare=False)
 
 
 def render_molecule(
@@ -338,11 +340,19 @@ def _render_with_profile(
             "verified": all(checks.values()),
             "name_check": name_check,
         },
+        _parts={"drawing": drawing, "record": record, "abbreviated": abbreviated, "mol": mol},
     )
 
 
 def _cdxml(drawing, record: Chem.Mol, abbreviated, profile: Profile, number: str | None) -> str:
     from .cdxml import to_cdxml
+
+    return to_cdxml(cdxml_structure(drawing, record, abbreviated, number), profile)
+
+
+def cdxml_structure(drawing, record: Chem.Mol, abbreviated, number: str | None):
+    """What the CDXML writer needs to know about one drawn structure."""
+    from .cdxml import Structure
     from .engine import in_points
 
     full = in_points(record, drawing.points_per_unit)
@@ -351,7 +361,7 @@ def _cdxml(drawing, record: Chem.Mol, abbreviated, profile: Profile, number: str
     for group in abbreviated.groups if abbreviated is not None else []:
         east, west = (re.sub("</?sub>", "", text) for text in abbreviated.shown[group["label"]])
         groups.append({**group, "east": east, "west": west})
-    return to_cdxml(drawing.mol, full, groups, profile, number)
+    return Structure(drawing.mol, full, groups, number)
 
 
 def _cdxml_matches(document: str, mol: Chem.Mol) -> bool:

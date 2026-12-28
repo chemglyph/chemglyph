@@ -58,6 +58,7 @@ LIGANDS: dict[str, dict[str, int]] = {
     "py": {"C": 5, "H": 5, "N": 1},
 }
 _LIGAND = re.compile("(" + "|".join(sorted(LIGANDS, key=len, reverse=True)) + r")(?![a-z])")
+_BRANCHED = re.compile(r"(?:n|i|s|t|sec|tert|iso)-(Pr|Bu)(?![a-z])")
 _GENERIC = {"R", "X", "M"}  # any group, halogen, metal; balanced as they stand
 _PARTICLES = {"n", "p", "e", "α", "β", "γ"}  # only after mass and charge numbers
 
@@ -376,7 +377,11 @@ def text_runs(text: str) -> list[Run]:
     """
     runs: list[Run] = []
     for word in _words(text):
-        for run in _word_runs(word) or [Run(word)]:
+        found = _word_runs(word)
+        if found is None and "·" in word:  # BH3·THF: a formula and a name
+            parts = re.split("(·)", word)
+            found = [run for part in parts if part for run in _word_runs(part) or [Run(part)]]
+        for run in found or [Run(word)]:
             if runs and runs[-1].role == run.role == "base":
                 runs[-1] = Run(runs[-1].text + run.text)
             else:
@@ -407,11 +412,8 @@ _MOLECULES = {"H2", "D2", "N2", "O2", "O3", "F2", "Cl2", "Br2", "I2", "P4", "S8"
 def _word_runs(word: str) -> list[Run] | None:
     if not re.search(r"[A-Z)\]]", word) or not re.search(r"[\d₀-₉⁺⁻⁰-⁹²³¹+^_-]", word):
         return None
-    prefix = re.match(r"(?:(?:n|i|s|t|sec|tert|iso)-)?", word).group()
-    body = word[len(prefix) :]
     try:
-        reader = _Reader(_normalize(body), prefixed=bool(prefix))
-        side = reader.side()
+        side = _Reader(_normalize(word)).side()
     except ChemGlyphParseError:
         return None
     if len(side) != 1 or side[0].coefficient or side[0].composition is None:
@@ -421,13 +423,13 @@ def _word_runs(word: str) -> list[Run] | None:
         return None
     if "T" in formula.composition or any("; write " in w for w in formula.warnings):
         return None  # T3P is a reagent, and Fe3+ is not three iron atoms
-    plain = body.isascii() and not re.search(r"[\^_]", body)
-    if plain and len(formula.composition) == 1 and not formula.charge and body not in _MOLECULES:
+    plain = word.isascii() and not re.search(r"[\^_]", word)
+    if plain and len(formula.composition) == 1 and not formula.charge and word not in _MOLECULES:
         return None
     runs = [Run("·") if run.role == "dot" else run for run in formula.runs]
     if formula.state:
         runs.append(Run(f"({formula.state})"))
-    return ([Run(prefix)] if prefix else []) + runs
+    return runs
 
 
 _LATEX = {"•": r"$\bullet$", "Δ": r"$\Delta$", "°": r"$^\circ$", "%": r"\%", "−": "-", "·": "*"}
@@ -520,10 +522,9 @@ def _labels(text: str, index: int) -> tuple[list[str], int]:
 class _Reader:
     """Reads the species on one side of an equation."""
 
-    def __init__(self, text: str, prefixed: bool = False) -> None:
+    def __init__(self, text: str) -> None:
         self.text = text
         self.at = 0
-        self.prefixed = prefixed
 
     def side(self) -> list[Formula]:
         species = [self.species()]
@@ -672,6 +673,15 @@ class _Reader:
                 content = {k: Fraction(v) for k, v in LIGANDS[ligand.group(1)].items()}
                 total = _add(total, content, count if known else None)
                 continue
+            if branched := self.match(_BRANCHED):
+                nuclide = None
+                pieces += 1
+                formula.runs.append(Run(branched.group()))
+                size = {"Pr": 3, "Bu": 4}[branched.group(1)]
+                count, known = self.count(formula)
+                content = {"C": Fraction(size), "H": Fraction(2 * size + 1)}
+                total = _add(total, content, count if known else None)
+                continue
             if character.isalpha() and character.isupper():
                 nuclide = None
                 pieces += 1
@@ -751,8 +761,6 @@ class _Reader:
                         content = {name: Fraction(1)}  # the bare element
                     else:
                         formula.warnings.append(f"{name} is read as {full}, not the element")
-            elif name == "Pr" and self.prefixed:
-                content = {"C": Fraction(3), "H": Fraction(7)}
             elif name in ELEMENTS or name in _HYDROGEN_ISOTOPES or name in _GENERIC:
                 content = {name: Fraction(1)}
             else:

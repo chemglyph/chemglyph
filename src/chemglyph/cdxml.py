@@ -8,6 +8,7 @@ bonds drawn in the editor match.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from xml.sax.saxutils import escape, quoteattr
 
 from rdkit import Chem
@@ -30,10 +31,17 @@ _RADICALS = {1: "Doublet", 2: "Triplet"}
 _FONT = 3
 _FORMULA = 96  # text face: digits become subscripts, charges superscripts
 _BOLD = 1
+ARROWS = {
+    "forward": "FullHead",
+    "equilibrium": "Equilibrium",
+    "resonance": "Resonance",
+    "retro": "RetroSynthetic",
+}
+SUBSCRIPT, SUPERSCRIPT, PLAIN = 32, 64, 0  # text faces
 _MARGIN = 36.0  # half an inch from the corner of the page
 
 
-class _Writer:
+class Writer:
     """Collects objects and hands out their ids."""
 
     def __init__(self, profile: Profile) -> None:
@@ -73,92 +81,137 @@ class _Writer:
             f"{escape(text)}</s>"
         )
 
+    def structure(self, structure: Structure, dx: float, dy: float) -> int:
+        """Write one structure with its coordinates' origin at (dx, dy); returns its id."""
+        drawn, full = structure.drawn, structure.full
+        points = [tuple(p) for p in drawn.GetConformer().GetPositions()]
 
-def to_cdxml(
-    drawn: Chem.Mol,
-    full: Chem.Mol,
-    groups: list[dict],
-    profile: Profile,
-    number: str | None = None,
-) -> str:
-    """A CDXML document for one structure.
+        def place(position) -> tuple[float, float]:
+            return position[0] + dx, dy - position[1]
 
-    Args:
-        drawn: the molecule as drawn, kekulized, wedged, with coordinates in
-            points (y up); abbreviated groups are one atom each.
-        full: the molecule with every atom, in the same coordinates.
-        groups: abbreviations, with ``drawn_atom``, ``atoms`` (in ``full``),
-            and the label texts ``east`` and ``west``.
-        profile: sizes and colours.
-        number: compound number, set in bold below.
-    """
-    from . import __version__
+        identifier = self.new_id()
+        self.tag("fragment", id=identifier)
+        nicknames = {group["drawn_atom"]: group for group in structure.groups}
+        ids = {}
+        for atom in drawn.GetAtoms():
+            index = atom.GetIdx()
+            ids[index] = self.new_id()
+            x, y = place(points[index])
+            west = _faces_west(atom, points)
+            if index in nicknames:
+                _write_nickname(self, ids[index], nicknames[index], full, x, y, west, place)
+            else:
+                _write_atom(self, ids[index], atom, x, y, west)
+        _write_bonds(self, drawn, ids)
+        self.lines.append("</fragment>")
+        if structure.number:
+            size = self.profile.font_size_pt
+            left, right = min(p[0] for p in points), max(p[0] for p in points)
+            x, y = place(((left + right) / 2, min(p[1] for p in points)))
+            self.caption(x, y + self.profile.bond_length_pt + size, [[(structure.number, _BOLD)]])
+        return identifier
 
-    writer = _Writer(profile)
-    points = [tuple(p) for p in drawn.GetConformer().GetPositions()]
-    left = min(p[0] for p in points)
-    top = max(p[1] for p in points)
-
-    def place(position) -> tuple[float, float]:
-        return position[0] - left + _MARGIN, top - position[1] + _MARGIN
-
-    writer.tag("fragment", id=writer.new_id())
-    nicknames = {group["drawn_atom"]: group for group in groups}
-    ids = {}
-    for atom in drawn.GetAtoms():
-        index = atom.GetIdx()
-        ids[index] = writer.new_id()
-        x, y = place(points[index])
-        west = _faces_west(atom, points)
-        if index in nicknames:
-            _write_nickname(writer, ids[index], nicknames[index], full, x, y, west, place)
-        else:
-            _write_atom(writer, ids[index], atom, x, y, west)
-    _write_bonds(writer, drawn, ids)
-    writer.lines.append("</fragment>")
-    if number:
-        across = (max(p[0] for p in points) - left) / 2 + _MARGIN
-        lowest = top - min(p[1] for p in points) + _MARGIN
-        writer.tag(
+    def caption(self, x: float, y: float, lines: list[list[tuple[str, int]]]) -> int:
+        """Centred text, its first baseline at y; each line is (text, face) pieces."""
+        identifier = self.new_id()
+        self.tag(
             "t",
-            id=writer.new_id(),
-            p=f"{across:.2f} {lowest + profile.bond_length_pt + profile.font_size_pt:.2f}",
+            id=identifier,
+            p=f"{x:.2f} {y:.2f}",
             CaptionJustification="Center",
             Justification="Center",
         )
-        writer.text(number, _BOLD)
-        writer.lines.append("</t>")
-    return _document(writer, profile, __version__)
+        for index, line in enumerate(lines):
+            for position, (text, face) in enumerate(line):
+                ending = "\n" if index < len(lines) - 1 and position == len(line) - 1 else ""
+                self.text(text + ending, face)
+        self.lines.append("</t>")
+        return identifier
+
+    def arrow(self, kind: str, x1: float, x2: float, y: float) -> int:
+        """A reaction arrow from x1 to x2."""
+        identifier = self.new_id()
+        self.tag(
+            "graphic",
+            close=True,
+            id=identifier,
+            BoundingBox=f"{x2:.2f} {y:.2f} {x1:.2f} {y:.2f}",
+            GraphicType="Line",
+            ArrowType=ARROWS[kind],
+            HeadSize=1000,
+        )
+        return identifier
+
+    def step(self, reactants, products, arrow: int, above: int | None, below: int | None) -> None:
+        """Say which objects are the parts of one reaction step."""
+        self.tag(
+            "step",
+            close=True,
+            id=self.new_id(),
+            ReactionStepReactants=" ".join(map(str, reactants)),
+            ReactionStepProducts=" ".join(map(str, products)),
+            ReactionStepArrows=arrow,
+            ReactionStepObjectsAboveArrow=above or "",
+            ReactionStepObjectsBelowArrow=below or "",
+        )
+
+    def document(self) -> str:
+        """The finished file."""
+        from . import __version__
+
+        profile = self.profile
+        colours = ['<color r="1" g="1" b="1"/>', '<color r="0" g="0" b="0"/>']
+        for z in sorted(profile.atom_colours):
+            value = profile.atom_colours[z].lstrip("#")
+            r, g, b = (int(value[i : i + 2], 16) / 255 for i in (0, 2, 4))
+            colours.append(f'<color r="{r:.4g}" g="{g:.4g}" b="{b:.4g}"/>')
+        settings = (
+            f'CreationProgram="ChemGlyph {__version__}" BondLength="{profile.bond_length_pt:g}" '
+            f'LineWidth="{profile.line_width_pt:g}" BoldWidth="{profile.bold_width_pt:g}" '
+            f'HashSpacing="{profile.hash_spacing_pt:g}" MarginWidth="{profile.margin_width_pt:g}" '
+            f'BondSpacing="{100 * profile.bond_spacing:g}" ChainAngle="120" LabelFont="{_FONT}" '
+            f'LabelSize="{profile.font_size_pt:g}" LabelFace="{_FORMULA}" CaptionFont="{_FONT}" '
+            f'CaptionSize="{profile.font_size_pt:g}" color="0" bgcolor="1"'
+        )
+        return "\n".join(
+            [
+                '<?xml version="1.0" encoding="UTF-8" ?>',
+                '<!DOCTYPE CDXML SYSTEM "http://www.cambridgesoft.com/xml/cdxml.dtd" >',
+                f"<CDXML {settings}>",
+                f"<colortable>{''.join(colours)}</colortable>",
+                f'<fonttable><font id="{_FONT}" charset="utf-8" name="Arial"/></fonttable>',
+                '<page id="1">',
+                *self.lines,
+                "</page>",
+                "</CDXML>",
+                "",
+            ]
+        )
 
 
-def _document(writer: _Writer, profile: Profile, version: str) -> str:
-    colours = ['<color r="1" g="1" b="1"/>', '<color r="0" g="0" b="0"/>']
-    for z in sorted(profile.atom_colours):
-        value = profile.atom_colours[z].lstrip("#")
-        r, g, b = (int(value[i : i + 2], 16) / 255 for i in (0, 2, 4))
-        colours.append(f'<color r="{r:.4g}" g="{g:.4g}" b="{b:.4g}"/>')
-    settings = (
-        f'CreationProgram="ChemGlyph {version}" BondLength="{profile.bond_length_pt:g}" '
-        f'LineWidth="{profile.line_width_pt:g}" BoldWidth="{profile.bold_width_pt:g}" '
-        f'HashSpacing="{profile.hash_spacing_pt:g}" MarginWidth="{profile.margin_width_pt:g}" '
-        f'BondSpacing="{100 * profile.bond_spacing:g}" ChainAngle="120" LabelFont="{_FONT}" '
-        f'LabelSize="{profile.font_size_pt:g}" LabelFace="{_FORMULA}" CaptionFont="{_FONT}" '
-        f'CaptionSize="{profile.font_size_pt:g}" color="0" bgcolor="1"'
-    )
-    return "\n".join(
-        [
-            '<?xml version="1.0" encoding="UTF-8" ?>',
-            '<!DOCTYPE CDXML SYSTEM "http://www.cambridgesoft.com/xml/cdxml.dtd" >',
-            f"<CDXML {settings}>",
-            f"<colortable>{''.join(colours)}</colortable>",
-            f'<fonttable><font id="{_FONT}" charset="utf-8" name="Arial"/></fonttable>',
-            '<page id="1">',
-            *writer.lines,
-            "</page>",
-            "</CDXML>",
-            "",
-        ]
-    )
+@dataclass
+class Structure:
+    """One structure for :func:`to_cdxml`.
+
+    ``drawn`` is the molecule as drawn: kekulized, wedged, with coordinates in
+    points (y up), and one atom for each abbreviated group. ``full`` has every
+    atom in the same coordinates. ``groups`` lists the abbreviations with
+    ``drawn_atom``, ``atoms`` (in ``full``), and the texts ``east`` and
+    ``west``. ``number`` is the compound number, set in bold below.
+    """
+
+    drawn: Chem.Mol
+    full: Chem.Mol
+    groups: list[dict]
+    number: str | None = None
+
+
+def to_cdxml(structure: Structure, profile: Profile) -> str:
+    """A CDXML document for one structure."""
+    points = structure.drawn.GetConformer().GetPositions()
+    writer = Writer(profile)
+    writer.structure(structure, _MARGIN - points[:, 0].min(), _MARGIN + points[:, 1].max())
+    return writer.document()
 
 
 def _faces_west(atom: Chem.Atom, points: list) -> bool:
@@ -168,9 +221,7 @@ def _faces_west(atom: Chem.Atom, points: list) -> bool:
     return pull > 0.1
 
 
-def _write_atom(
-    writer: _Writer, node: int, atom: Chem.Atom, x: float, y: float, west: bool
-) -> None:
+def _write_atom(writer: Writer, node: int, atom: Chem.Atom, x: float, y: float, west: bool) -> None:
     number, charge = atom.GetAtomicNum(), atom.GetFormalCharge()
     hydrogens = atom.GetTotalNumHs()
     radicals = atom.GetNumRadicalElectrons()
@@ -206,7 +257,7 @@ def _write_atom(
 
 
 def _write_nickname(
-    writer: _Writer,
+    writer: Writer,
     node: int,
     group: dict,
     full: Chem.Mol,
@@ -244,7 +295,7 @@ def _write_nickname(
     writer.lines.append("</n>")
 
 
-def _write_bonds(writer: _Writer, mol: Chem.Mol, ids: dict[int, int]) -> None:
+def _write_bonds(writer: Writer, mol: Chem.Mol, ids: dict[int, int]) -> None:
     wavy = _wavy_neighbours(mol)
     for bond in mol.GetBonds():
         begin, end = bond.GetBeginAtomIdx(), bond.GetEndAtomIdx()

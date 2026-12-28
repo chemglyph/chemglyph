@@ -26,7 +26,7 @@ from . import (
     __version__,
     render_equation,
     render_molecule,
-    render_reaction,
+    render_scheme,
     resolve_name,
     validate_structure,
 )
@@ -201,74 +201,60 @@ def render_equation_tool(
 @server.tool(
     name="render_reaction",
     description=(
-        "Draw a chemical reaction or synthesis route and return it as a PNG "
-        "image the chat client can display. Use this when the user asks for a "
-        "reaction scheme. Pass conditions as pre-formatted Unicode text (e.g. "
-        "H₂SO₄); ChemGlyph does not parse formulas out of text. "
-        'Example: {"steps": [{"reactants": ["c1ccccc1O", "CC(=O)OC(C)=O"], '
-        '"products": ["CC(=O)Oc1ccccc1C(=O)O"], "conditions": {"above": "H₂SO₄ (cat.)", '
-        '"below": "rt, 15 min"}, "yield": "89%", "arrow": "forward"}], "style": "screen"}. '
-        "See docs/reaction_schema.md for the full schema. The PNG is written "
-        "to the user's Downloads/chemglyph folder and the file path is "
-        "returned, because some chat clients do not render tool images. "
-        "Set save to false to skip the file."
+        "Draw a reaction scheme or synthesis route with structures, at journal scale, and "
+        "return it as a PNG the chat client can display. Each reactant and product is a "
+        "SMILES, or an object with 'structure' (or 'text' for a formula such as H2O), and "
+        "optionally 'number' (compound number, e.g. '3a'), 'name' (checked against the "
+        "structure), and 'coefficient'. Conditions are plain text; formulas in them get "
+        "their subscripts, and \\n starts a new line. Arrows: 'forward', 'equilibrium', "
+        "'resonance', 'retro'. A step that starts from the products before it continues the "
+        "route, and the skeleton keeps its orientation. "
+        'Example: {"steps": [{"reactants": ["OC(=O)c1ccccc1O", "CC(=O)OC(C)=O"], '
+        '"products": [{"structure": "CC(=O)Oc1ccccc1C(=O)O", "number": "1"}], '
+        '"conditions": {"above": "H2SO4 (cat.)", "below": "rt, 15 min"}, "yield": "89%"}], '
+        '"style": "acs1996"}. Set "abbreviate": true for protecting groups (Boc, TBS). '
+        "Returns checks for every structure and, per step, the atoms that are on one side "
+        "only: compare them with the reagents and byproducts you know. Set fmt to 'cdxml' "
+        "to also save a file that ChemDraw opens for editing. The PNG is saved to "
+        "Downloads/chemglyph unless save is false."
     ),
     structured_output=False,
 )
 def render_reaction_tool(
-    spec: dict[str, Any], save: bool = True
+    spec: dict[str, Any], save: bool = True, fmt: str = "png"
 ) -> list[ImageContent | TextContent]:
-    """MCP wrapper for :func:`chemglyph.render_reaction`."""
+    """MCP wrapper for :func:`chemglyph.render_scheme`."""
+    raster = not os.environ.get("CHEMGLYPH_MCP_DISABLE_RASTER")
     try:
-        svg = render_reaction(spec)
+        result = render_scheme(spec, "png" if raster else "svg")
+        editable = render_scheme(spec, "cdxml") if fmt.strip().lower() == "cdxml" else None
     except ChemGlyphError as exc:
         return [_error(str(exc))]
-    png = _rasterize_svg(svg)
-    if png is None:
-        parts: list[ImageContent | TextContent] = [
-            ImageContent(
-                type="image",
-                data=base64.b64encode(svg.encode("utf-8")).decode("ascii"),
-                mime_type="image/svg+xml",
-            ),
-            TextContent(
-                type="text",
-                text=(
-                    "Rendered reaction scheme (SVG). If your chat client does "
-                    "not show SVG images, install a rasterizer "
-                    "(pip install resvg-py) or use the SVG source below:\n"
-                    f"{svg}"
-                ),
-            ),
-        ]
-    else:
-        parts = [
-            ImageContent(
-                type="image",
-                data=base64.b64encode(png).decode("ascii"),
-                mime_type="image/png",
-            ),
-            TextContent(
-                type="text",
-                text="Rendered reaction scheme PNG (see attached image).",
-            ),
-        ]
-    if save:
-        if png is not None:
-            parts.append(
-                TextContent(
-                    type="text",
-                    text=f"Saved image to {_save_png(png)}",
-                )
-            )
+    lines = [f"verified: {result.report['verified']}"]
+    for number, step in enumerate(result.report["steps"], start=1):
+        lines.append(f"step {number}: {step['smiles']}")
+        for side in ("reactants", "products"):
+            if step[f"only_in_{side}"]:
+                lines.append(f"  atoms only in the {side}: {step[f'only_in_{side}']}")
+    lines.append(f"warnings: {result.warnings}")
+    if not raster:
+        lines.append(f"PNG output is turned off. SVG source:\n{result.data}")
+    elif save:
+        lines.append(f"Saved image to {_save_png(result.data)}")
+    if editable is not None:
+        if save:
+            lines.append(f"Saved ChemDraw file to {_save(editable.data.encode(), 'cdxml')}")
         else:
-            parts.append(
-                TextContent(
-                    type="text",
-                    text=("Cannot save: no PNG rasterizer is installed (pip install resvg-py)."),
-                )
-            )
-    return parts
+            lines.append(f"CDXML source:\n{editable.data}")
+    data = result.data if raster else result.data.encode()
+    return [
+        ImageContent(
+            type="image",
+            data=base64.b64encode(data).decode("ascii"),
+            mime_type="image/png" if raster else "image/svg+xml",
+        ),
+        TextContent(type="text", text="\n".join(lines)),
+    ]
 
 
 @server.tool(
@@ -363,33 +349,6 @@ def _save(data: bytes, suffix: str) -> str:
             continue
         break
     return str(path)
-
-
-def _rasterize_svg(svg: str) -> bytes | None:
-    """Rasterize an SVG to PNG, or return ``None`` when no backend is available.
-
-    ``resvg-py`` gives browser-grade rendering with prebuilt wheels and no
-    system libraries; ``cairosvg`` is a fallback for installs that already
-    have it. Set ``CHEMGLYPH_MCP_DISABLE_RASTER`` to force the SVG fallback
-    (useful for debugging or minimal installs).
-    """
-    if os.environ.get("CHEMGLYPH_MCP_DISABLE_RASTER"):
-        return None
-    try:
-        import resvg_py  # type: ignore[import-not-found]
-    except ImportError:
-        try:
-            import cairosvg  # type: ignore[import-not-found]
-        except ImportError:
-            return None
-        try:
-            return cairosvg.svg2png(bytestring=svg.encode("utf-8"))  # type: ignore[no-any-return]
-        except Exception:
-            return None
-    try:
-        return resvg_py.svg_to_bytes(svg_string=svg)  # type: ignore[no-any-return]
-    except Exception:
-        return None
 
 
 def main() -> None:

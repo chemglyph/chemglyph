@@ -1,4 +1,4 @@
-"""End-to-end aspirin synthesis route demo (see §6 and the M2 milestone).
+"""Aspirin from phenol: Kolbe-Schmitt carboxylation, then acetylation.
 
 Run from the repository root::
 
@@ -16,22 +16,17 @@ import chemglyph
 SPEC = {
     "steps": [
         {
-            "reactants": ["OC(=O)c1ccccc1O", "CC(=O)OC(C)=O"],
-            "products": ["CC(=O)Oc1ccccc1C(=O)O", "CC(=O)O"],
-            "conditions": {"above": "H₂SO₄ (cat.)", "below": "rt, 15 min"},
-            "yield": "89%",
-            "arrow": "forward",
+            "reactants": ["Oc1ccccc1"],
+            "products": [{"structure": "OC(=O)c1ccccc1O", "number": "1"}],
+            "conditions": {"above": "1) NaOH, CO2, 125 °C, 100 atm", "below": "2) H3O+"},
         },
         {
-            "reactants": ["CC(=O)Oc1ccccc1C(=O)O"],
-            "products": ["OC(=O)c1ccccc1O", "CC(=O)O"],
-            "conditions": {"above": "NaOH", "below": "H₂O, reflux"},
-            "yield": "91%",
-            "arrow": "equilibrium",
+            "reactants": ["OC(=O)c1ccccc1O"],
+            "products": [{"structure": "CC(=O)Oc1ccccc1C(=O)O", "number": "2"}],
+            "conditions": {"above": "Ac2O", "below": "H2SO4 (cat.)"},
         },
     ],
-    "style": "screen",
-    "layout": {"max_width": 1200, "align": "arrow"},
+    "style": "acs1996",
 }
 
 

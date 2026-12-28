@@ -1,62 +1,71 @@
-# Reaction JSON schema
+# Reaction schemes
 
-`chemglyph.render_reaction(spec)` accepts the JSON document described in
-§6.1 of the project specification.
+`chemglyph.render_scheme(spec, fmt)` draws a reaction or a route as SVG, PNG,
+PDF, or CDXML and returns the drawing with its checks and warnings.
+`chemglyph.render_reaction(spec)` returns only the SVG.
 
 ```json
 {
   "steps": [
     {
       "reactants": ["OC(=O)c1ccccc1O", "CC(=O)OC(C)=O"],
-      "products": ["CC(=O)Oc1ccccc1C(=O)O"],
-      "conditions": {"above": "H₂SO₄ (cat.)", "below": "rt, 15 min"},
+      "products": [{"structure": "CC(=O)Oc1ccccc1C(=O)O", "number": "1"}],
+      "conditions": {"above": "H2SO4 (cat.)", "below": "rt, 15 min"},
       "yield": "89%",
       "arrow": "forward"
     }
   ],
-  "style": "screen",
-  "layout": {"max_width": 1200, "align": "arrow"}
+  "style": "acs1996"
 }
 ```
 
 ## Fields
 
-- `steps` (required, non-empty array): one object per reaction step.
-  - `reactants` / `products` (required, non-empty arrays of strings): SMILES,
-    InChI, or molblock, exactly as accepted by `render_molecule`.
-  - `conditions` (optional): `above` / `below` strings, shown above/below the
-    arrow. **Pre-formatted Unicode text only** — the caller (an LLM or a
-    formatting library) is responsible for subscripts like `H₂SO₄`; ChemGlyph
-    does not parse formulas out of plain text.
-  - `yield` (optional): appended to the below-the-arrow text in parentheses,
-    e.g. `rt, 15 min (89%)`.
-  - `arrow` (optional, default `forward`): `forward`, `equilibrium` (⇌), or
-    `retro` (double line pointing left).
-- `style` (optional, default `screen`): `screen`, `acs1996`, or `textbook`
-  (the 0.1 names `modern`, `acs`, `textbook-cn` also work). The molecules
-  are still drawn with the 0.1 renderer, not at a fixed scale.
-- `layout` (optional):
-  - `max_width` (default `1200`): horizontal budget in SVG user units. When a
-    step would overflow it, the row wraps: the current row ends with a
-    down-pointing arrow and the next row redraws the intermediates once,
-    followed by the step's normal arrow.
-  - `align` (`"arrow"` or omitted): with `"arrow"`, every row is shifted
-    right so each row's first arrow shares one vertical axis. Default is
-    left-aligned rows. Fragments are always centered on the row midline.
+- `steps` (required): one object per reaction step.
+  - `reactants`, `products` (required, non-empty lists). Each entry is a
+    structure string, as for `render_molecule`, or an object:
+    - `structure`: SMILES, InChI, or molblock; or
+    - `text`: a formula or name to set as text, such as `"H2O"`;
+    - `number`: compound number, set in bold below;
+    - `name`: checked against the structure;
+    - `coefficient`: written before it.
+  - `conditions`: text `above` and `below` the arrow. Formulas get their
+    subscripts (`H2SO4`, `Pd(PPh3)4`); other words stay as written. `\n`
+    starts a new line, and long lines break after a comma. Chinese works for
+    common conditions.
+  - `yield`: the last line below the arrow.
+  - `arrow`: `forward` (default), `equilibrium`, `resonance`, or `retro` (the
+    open arrow, from the target to its precursors).
+- `style`: `screen` (default), `acs1996`, or `textbook`. All structures in a
+  scheme share the style's bond length and letter size.
+- `abbreviate`: as for `render_molecule`.
+- `online`: allow the `name` checks to ask PubChem.
+- `layout`:
+  - `max_width_pt` (default 504, a two-column journal page; one column is
+    240). Rows break after an arrow or a plus sign. The 0.1 option
+    `max_width`, in units of 0.36 pt, still works.
+  - `align`: `"arrow"` starts the first arrow of every row at the same place.
+  - `orient` (default true): keep the skeleton's orientation along the route.
+    Structures given as molblocks with coordinates are never turned.
 
-## Continuation rule
+## Routes
 
-When step N's products and step N+1's reactants resolve to the same set of
-canonical SMILES (any order), the intermediates are not drawn twice within a
-row. Note the comparison is set equality: a byproduct in step N's products
-prevents the merge.
+A step whose reactants are the products of the step before goes on from them,
+so an intermediate is drawn once. Any other step starts a new row.
+
+## Report
+
+- `result.report["verified"]`: every structure passed the checks of
+  `render_molecule`.
+- `result.report["steps"]`: for each step the reaction SMILES and the atoms
+  that are on one side only (`only_in_reactants`, `only_in_products`).
+  Schemes leave out reagents and byproducts, so a difference is information,
+  not an error; an atom that no reagent explains is worth a second look.
 
 ## Output
 
-One SVG document with a transparent background, `viewBox` tightly bounding the
-content plus a 16px margin. Layout elements carry machine-readable classes:
-`chemglyph-fragment`, `chemglyph-plus`, `chemglyph-arrow`,
-`chemglyph-arrow-forward|equilibrium|retro`, `chemglyph-arrowhead`,
-`chemglyph-arrow-down`, `chemglyph-condition`. Condition and yield labels use
-the active style's label scale (half its `maxFontSize`, clamped to 12-20
-units).
+One SVG in points, with plain paths and no fonts needed. Groups have the
+classes `chemglyph-species`, `chemglyph-plus`, and `chemglyph-arrow`; shapes
+in them `chemglyph-arrow-forward` (and so on) and `chemglyph-condition`. Each
+structure carries its record, as in single figures. In CDXML the steps are
+declared as reactions, so ChemDraw knows reactants, products, and conditions.

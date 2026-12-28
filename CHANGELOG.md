@@ -8,6 +8,11 @@ comparing every file in the published sdist against the repository history.
 
 ### Added
 
+- Reaction schemes at the fixed scale: `render_scheme` gives SVG, PNG, PDF,
+  or CDXML with checks. All structures share bond length and letter size, a
+  skeleton keeps its orientation along a route, conditions get subscripts
+  and line breaks, and entries can have numbers, names, coefficients, or be
+  plain text. The report lists the atoms that are on one side only.
 - `render_molecule(..., fmt="cdxml")` writes a file ChemDraw opens as an
   editable structure: wedges, charges, compound number, abbreviations that
   expand, and the profile's document settings. Each file is read back and
@@ -26,6 +31,9 @@ comparing every file in the published sdist against the repository history.
 
 ### Changed
 
+- `render_reaction` returns the new drawing. A route goes on in the next row
+  without redrawing the intermediate, and `layout.max_width_pt` replaces
+  `max_width`.
 - When labels collide in the chosen layout, the drawing is tried again
   turned and in other layouts until they do not. Amphotericin B, forskolin,
   rifampicin, and sitagliptin left the corpus's known limitations.
@@ -34,6 +42,8 @@ comparing every file in the published sdist against the repository history.
 
 ### Fixed
 
+- Equilibrium arrows were two half-length arrows meeting in the middle, and
+  retrosynthetic arrows pointed the wrong way.
 - The MCP server overwrote an image saved within the same second.
 - RDKit 2026.09.3 changed some layouts: nifedipine's nitro labels ran into
   each other and amantadine's cage was bent by the ring repair. Layout
