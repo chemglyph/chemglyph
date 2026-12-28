@@ -8,6 +8,10 @@ comparing every file in the published sdist against the repository history.
 
 ### Added
 
+- `render_molecule(..., fmt="cdxml")` writes a file ChemDraw opens as an
+  editable structure: wedges, charges, compound number, abbreviations that
+  expand, and the profile's document settings. Each file is read back and
+  compared with the input. Also in the MCP tool (`fmt="cdxml"`).
 - Formulas and equations: `render_equation` typesets `2H2 + O2 -> 2H2O`,
   `SO4^2- + Ba^2+ -> BaSO4 v`, or `CaCO3 =[高温] CaO + CO2↑` at the profiles'
   scale as SVG, PNG, PDF, Unicode, or LaTeX (mhchem), checks atoms and

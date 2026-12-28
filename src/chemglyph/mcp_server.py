@@ -49,7 +49,8 @@ server = MCPServer(
         "from SMILES, InChI, or a molblock. Example: "
         '{"structure": "CC(=O)Oc1ccccc1C(=O)O", "name": "aspirin"}. '
         "Set fmt to 'svg' to also receive the SVG source as text for saving to "
-        "a file; the PNG preview is always included. The PNG is also written "
+        "a file, or to 'cdxml' to also save a file that ChemDraw opens as an "
+        "editable structure; the PNG preview is always included. The PNG is also written "
         "to the user's Downloads/chemglyph folder and the file path is "
         "returned, because some chat clients do not render tool images. "
         "Set save to false to skip the file. "
@@ -122,6 +123,18 @@ def render_molecule_tool(
                 text=f"Saved image to {_save_png(png.data)}",
             )
         )
+    if fmt.strip().lower() == "cdxml":
+        editable = render_molecule(
+            structure, style=style, fmt="cdxml", abbreviate=abbreviate, number=number
+        )
+        if not editable.report["checks"]["cdxml_reads_back"]:
+            text = "The CDXML did not read back as the input structure; check it before use."
+            parts.append(TextContent(type="text", text=text))
+        if save:
+            text = f"Saved ChemDraw file to {_save(editable.data.encode(), 'cdxml')}"
+        else:
+            text = f"CDXML source:\n{editable.data}"
+        parts.append(TextContent(type="text", text=text))
     return parts
 
 
@@ -332,13 +345,17 @@ def _metadata(result: Any) -> TextContent:
 
 
 def _save_png(data: bytes) -> str:
+    return _save(data, "png")
+
+
+def _save(data: bytes, suffix: str) -> str:
     directory = Path(
         os.environ.get("CHEMGLYPH_MCP_SAVE_DIR") or (Path.home() / "Downloads" / "chemglyph")
     )
     directory.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     for number in range(1, 1000):  # several images can come within one second
-        path = directory / f"chemglyph_{stamp}{f'-{number}' if number > 1 else ''}.png"
+        path = directory / f"chemglyph_{stamp}{f'-{number}' if number > 1 else ''}.{suffix}"
         try:
             with path.open("xb") as stream:
                 stream.write(data)

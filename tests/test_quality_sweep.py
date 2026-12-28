@@ -41,6 +41,7 @@ def test_console_script_entry_point_serves_mcp_over_stdio() -> None:
                 return {tool.name for tool in tools.tools}
 
     assert anyio.run(run) == {
+        "render_equation",
         "render_molecule",
         "render_reaction",
         "validate_structure",

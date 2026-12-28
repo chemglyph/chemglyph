@@ -237,3 +237,11 @@ def test_images_saved_in_one_second_are_all_kept(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("CHEMGLYPH_MCP_SAVE_DIR", str(tmp_path))
     paths = {_save_png(b"image %d" % n) for n in range(5)}
     assert len(paths) == len(list(tmp_path.iterdir())) == 5
+
+
+def test_cdxml_is_saved_beside_the_image(tmp_path) -> None:
+    env = {"CHEMGLYPH_MCP_SAVE_DIR": str(tmp_path)}
+    result = _call_tool("render_molecule", {"structure": "CCO", "fmt": "cdxml"}, env)
+    assert "Saved ChemDraw file to" in result.content[-1].text
+    (saved,) = tmp_path.glob("*.cdxml")
+    assert "<CDXML" in saved.read_text()

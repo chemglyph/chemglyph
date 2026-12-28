@@ -63,6 +63,9 @@ class Drawing:
     label_overlaps: list[dict] = field(default_factory=list)
     # Do the drawn wedges, read on their own, give the input's stereocentres?
     wedges_match_stereo: bool = True
+    # What was drawn: kekulized, wedged, added hydrogens in place, in points.
+    mol: Chem.Mol | None = None
+    points_per_unit: float = 1.0  # points per unit of the input's coordinates
 
 
 def font_file(bold: bool = False) -> str:
@@ -167,7 +170,18 @@ def draw(
         notes=clipper.notes,
         label_overlaps=_label_overlaps(body, glyphs, 0.5 * k, hulls),
         wedges_match_stereo=_wedges_match_stereo(prepared),
+        mol=in_points(prepared, profile.bond_length_pt / mean),
+        points_per_unit=profile.bond_length_pt / mean,
     )
+
+
+def in_points(mol: Chem.Mol, scale: float) -> Chem.Mol:
+    """A copy with its coordinates multiplied by ``scale``."""
+    copy = Chem.Mol(mol)
+    conformer = copy.GetConformer()
+    for index, (x, y, _) in enumerate(conformer.GetPositions()):
+        conformer.SetAtomPosition(index, (float(x * scale), float(y * scale), 0.0))
+    return copy
 
 
 def _without_charges(mol: Chem.Mol, charges: dict[int, int]) -> Chem.Mol:

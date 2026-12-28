@@ -23,7 +23,7 @@ from .layout import (
     other_layouts,
     space_fragments,
 )
-from .metadata import identity
+from .metadata import identity, quiet
 from .naming import has_open_stereo, resolve_name
 from .profiles import PROFILES, RENAMED, Profile
 from .styles import STYLES, StyleSpec, get_style
@@ -76,7 +76,8 @@ def render_molecule(
             so older calls do not break.
         fmt: ``"svg"``, ``"png"``, ``"pdf"`` (vector, sized in points), or
             ``"mol"`` (molfile with the drawn 2D coordinates, for editing in
-            a structure editor).
+            a structure editor), or ``"cdxml"`` (ChemDraw's XML format: the
+            drawing as an editable structure with the profile's settings).
         transparent: emit a transparent background instead of the style background.
         show_atom_indices: draw atom indices next to each atom.
         highlight_atoms: atom indices to highlight with RDKit circles.
@@ -295,6 +296,11 @@ def _render_with_profile(
                 **({"ChemGlyphNumber": number} if number else {}),
             },
         )
+    elif output_fmt == "cdxml":
+        data = _cdxml(drawing, record, abbreviated, profile, number)
+        checks["cdxml_reads_back"] = _cdxml_matches(data, mol)
+        if not checks["cdxml_reads_back"]:
+            warnings.append("verification: the CDXML does not read back as the input")
     else:  # mol: every atom, the drawn coordinates, abbreviations as SUP groups
         data = molblock(record)
     return RenderResult(
@@ -333,6 +339,52 @@ def _render_with_profile(
             "name_check": name_check,
         },
     )
+
+
+def _cdxml(drawing, record: Chem.Mol, abbreviated, profile: Profile, number: str | None) -> str:
+    from .cdxml import to_cdxml
+    from .engine import in_points
+
+    full = in_points(record, drawing.points_per_unit)
+    Chem.Kekulize(full, clearAromaticFlags=True)
+    groups = []
+    for group in abbreviated.groups if abbreviated is not None else []:
+        east, west = (re.sub("</?sub>", "", text) for text in abbreviated.shown[group["label"]])
+        groups.append({**group, "east": east, "west": west})
+    return to_cdxml(drawing.mol, full, groups, profile, number)
+
+
+def _cdxml_matches(document: str, mol: Chem.Mol) -> bool:
+    """Whether RDKit reads the structure back from a CDXML document.
+
+    CDXML cannot say that a double bond in a ring has no stated geometry, so
+    those the input leaves open are not compared.
+    """
+    with quiet():
+        found = [part for part in Chem.MolsFromCDXML(document) if part is not None]
+    if not found:
+        return False
+    read = found[0]
+    for part in found[1:]:
+        read = Chem.CombineMols(read, part)
+    if identity(read)["inchikey"] == identity(mol)["inchikey"]:
+        return True
+    open_rings = any(
+        info.type == Chem.StereoType.Bond_Double
+        and info.specified != Chem.StereoSpecified.Specified
+        and mol.GetBondWithIdx(info.centeredOn).IsInRing()
+        for info in Chem.FindPotentialStereo(mol)
+    )
+    return open_rings and _without_ring_geometry(read) == _without_ring_geometry(mol)
+
+
+def _without_ring_geometry(mol: Chem.Mol) -> str:
+    copy = Chem.RemoveHs(mol)
+    copy.RemoveAllConformers()
+    for bond in copy.GetBonds():
+        if bond.GetBondType() == Chem.BondType.DOUBLE and bond.IsInRing():
+            bond.SetStereo(Chem.BondStereo.STEREONONE)
+    return identity(copy)["inchikey"]
 
 
 @dataclass
@@ -908,9 +960,9 @@ def _set_position(mol: Chem.Mol, atom_index: int, point: tuple[float, float]) ->
 
 def _normalize_fmt(fmt: str) -> str:
     normalized = fmt.strip().lower()
-    if normalized not in {"svg", "png", "pdf", "mol"}:
+    if normalized not in {"svg", "png", "pdf", "mol", "cdxml"}:
         raise ChemGlyphRenderError(
-            f"Unsupported format {fmt!r}; use 'svg', 'png', 'pdf', or 'mol'."
+            f"Unsupported format {fmt!r}; use 'svg', 'png', 'pdf', 'mol', or 'cdxml'."
         )
     return normalized
 

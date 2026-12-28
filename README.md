@@ -45,8 +45,9 @@ uses 0.8 pt lines and 12 pt labels.
 
 The SVG size is given in points and the background is transparent unless
 `transparent=False`. `fmt="png"` takes a `dpi`, `fmt="pdf"` gives a vector
-PDF for LaTeX, and `fmt="mol"` a molfile with the drawn coordinates for a
-structure editor.
+PDF for LaTeX, `fmt="cdxml"` a file that ChemDraw opens as an editable
+structure with the same settings, and `fmt="mol"` a molfile with the drawn
+coordinates for other editors.
 
 ```python
 result = chemglyph.render_molecule("CC(=O)Oc1ccccc1C(=O)O", style="acs1996")
