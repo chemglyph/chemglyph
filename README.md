@@ -103,7 +103,8 @@ chemglyph.read_structure(result.data)  # the RDKit molecule embedded in the SVG 
 
 A name that belongs to another structure produces a warning, which catches a
 wrong SMILES from an AI model before the figure reaches a manuscript. Names
-resolve offline through the built-in Chinese dictionary or OPSIN.
+resolve offline through the built-in Chinese dictionary or OPSIN, and in
+PubChem if you [turn that on](#naming).
 
 ## Reactions
 
@@ -153,10 +154,10 @@ report.fixes[0].fixed_smiles  # 'C1CCCC1'
 ## Naming
 
 ```python
-chemglyph.parse_name("aspirin")  # 'CC(=O)Oc1ccccc1C(=O)O'
+chemglyph.parse_name("2-acetoxybenzoic acid")  # 'CC(=O)Oc1ccccc1C(=O)O'
 ```
 
-English IUPAC and common names resolve offline through OPSIN
+Systematic English names and some common ones resolve offline through OPSIN
 (`pip install 'chemglyph[opsin]'`, plus a Java runtime). Chinese names use
 the built-in dictionary, and the library API accepts a translator callable
 for names that are not in it:
@@ -166,7 +167,21 @@ chemglyph.parse_name("阿司匹林")  # 'CC(=O)Oc1ccccc1C(=O)O'
 chemglyph.parse_name("六甲基苯", translator=to_english)
 ```
 
-ChemGlyph itself never calls an online service, including for translation.
+OPSIN does not know most trivial names (geosmin, even aspirin) and reads
+"(-)-menthol" without its configuration. PubChem knows both, but asking it
+sends the name over the network, so it is off unless you turn it on, per call
+or with the environment variable `CHEMGLYPH_ONLINE=1` (also for the MCP
+server):
+
+```python
+found = chemglyph.resolve_name("(-)-menthol", online=True)
+found.smiles, found.origin  # the structure, and the PubChem record it came from
+chemglyph.render_molecule(smiles, name="(-)-menthol", online=True)  # checks against it
+```
+
+Only the name is sent, never a structure. PubChem gathers names from many
+depositors and some are wrong, so the record is always reported; when a name
+belongs to several compounds you get the list, not a guess.
 
 ## MCP server
 
@@ -259,7 +274,8 @@ quality gates are in [docs/SPEC.md](docs/SPEC.md); release notes are in
 ## Non-goals
 
 No structure editor GUI (Ketcher/ChemDraw competition), no 3D visualization,
-no retrosynthesis or property prediction, no online database queries, and no
+no retrosynthesis or property prediction, no database search beyond the
+optional name lookup, and no
 automatic mechanism generation. The full list is in the project
 specification.
 

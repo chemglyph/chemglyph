@@ -24,6 +24,7 @@ from .layout import (
     space_fragments,
 )
 from .metadata import identity
+from .naming import has_open_stereo, resolve_name
 from .profiles import PROFILES, RENAMED, Profile
 from .styles import STYLES, StyleSpec, get_style
 from .svg_utils import apply_post, parse_hex_color
@@ -58,6 +59,7 @@ def render_molecule(
     name: str | None = None,
     abbreviate: bool | list[str] = False,
     number: str | None = None,
+    online: bool | None = None,
 ) -> RenderResult:
     """Render a molecule from SMILES, InChI, or molblock.
 
@@ -80,9 +82,9 @@ def render_molecule(
         highlight_atoms: atom indices to highlight with RDKit circles.
         dpi: PNG resolution (a 14.4 pt bond is 60 px at 300 dpi).
         name: optional name the structure is supposed to have (for example
-            "cholesterol" or "胆固醇"). It is resolved
-            offline with :func:`chemglyph.parse_name` and warn when it names a
-            different structure, or the same one with different stereo.
+            "cholesterol" or "胆固醇"). It is resolved with
+            :func:`chemglyph.resolve_name`, and a warning is given when it is
+            a different structure, or the same one with different stereo.
         abbreviate: ``True`` draws protecting and activating groups as
             labels (Boc, Ts, TBS, OAc, NHBoc), as in J. Org. Chem.; a list of
             labels picks groups, including common substituents such as
@@ -93,6 +95,9 @@ def render_molecule(
         number: compound number, such as ``"1"`` or ``"12a"``, set in bold
             under the structure at the label size (the ACS convention). It is
             also stored with the embedded structure, as the molfile title.
+        online: allow the ``name`` check to ask PubChem for names it cannot
+            resolve offline; only the name is sent. ``None`` follows the
+            ``CHEMGLYPH_ONLINE`` environment variable, off unless set.
 
     Raises:
         ChemGlyphParseError: the structure could not be parsed.
@@ -132,6 +137,7 @@ def render_molecule(
             name=name,
             abbreviations=groups,
             number=number or None,
+            online=online,
         )
 
     result = render(mol, layout)
@@ -204,6 +210,7 @@ def _render_with_profile(
     name: str | None,
     abbreviations: list | None = None,
     number: str | None = None,
+    online: bool | None = None,
 ) -> RenderResult:
     from . import __version__
     from .engine import draw  # local import keeps numpy-heavy code off the import path
@@ -267,7 +274,7 @@ def _render_with_profile(
         form.mol, svg, expected=mol, wedges_match=drawing.wedges_match_stereo
     )
     warnings.extend(problems)
-    name_check = _check_name(mol, name) if name is not None else None
+    name_check = _check_name(mol, name, online) if name is not None else None
     if name_check is not None and name_check["status"] != "match":
         warnings.append(name_check["detail"])
     if output_fmt == "svg":
@@ -465,27 +472,26 @@ def _verify_drawing(
     )
 
 
-def _has_open_stereo(mol: Chem.Mol) -> bool:
-    """True if a stereocentre or double bond has no configuration."""
-    return any(
-        info.specified == Chem.StereoSpecified.Unspecified for info in Chem.FindPotentialStereo(mol)
-    )
-
-
-def _check_name(mol: Chem.Mol, name: str) -> dict[str, str]:
-    """Compare the structure with the one a name resolves to (offline)."""
+def _check_name(mol: Chem.Mol, name: str, online: bool | None = None) -> dict[str, str]:
+    """Compare the structure with the one a name resolves to."""
     from .errors import ChemGlyphError
-    from .metadata import identity
-    from .naming import parse_name
 
     try:
-        resolved = parse_name(name)
+        found = resolve_name(name, online=online)
     except (NotImplementedError, ChemGlyphError) as exc:
         return {
             "name": name,
             "status": "unchecked",
             "detail": f"name {name!r} could not be checked: {exc}",
         }
+    result = _compare_with_name(mol, name, found.smiles)
+    result["source"] = found.source
+    if found.source == "pubchem":
+        result["detail"] += f"; the name was looked up in {found.origin}"
+    return result
+
+
+def _compare_with_name(mol: Chem.Mol, name: str, resolved: str) -> dict[str, str]:
     reference = Chem.MolFromSmiles(resolved)
     given, named = identity(mol), identity(reference)
     if given["inchikey"] == named["inchikey"]:
@@ -494,7 +500,7 @@ def _check_name(mol: Chem.Mol, name: str) -> dict[str, str]:
         bare = Chem.RemoveHs(mol)
         if (
             given["inchikey"][-1] == named["inchikey"][-1]  # same protonation
-            and _has_open_stereo(reference)
+            and has_open_stereo(reference)
             and bare.HasSubstructMatch(reference, useChirality=True)
         ):
             return {

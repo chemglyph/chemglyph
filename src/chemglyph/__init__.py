@@ -2,7 +2,7 @@
 
 from .metadata import read_structure
 from .molecule import RenderResult, render_molecule
-from .naming import parse_name
+from .naming import ResolvedName, parse_name, resolve_name
 from .reaction import render_reaction
 from .validate import ValidationReport, validate_structure
 
@@ -13,8 +13,10 @@ __all__ = [
     "read_structure",
     "render_molecule",
     "render_reaction",
+    "resolve_name",
     "validate_structure",
     "RenderResult",
+    "ResolvedName",
     "ValidationReport",
     "__version__",
 ]

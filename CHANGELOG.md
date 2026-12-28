@@ -6,6 +6,14 @@ comparing every file in the published sdist against the repository history.
 
 ## Unreleased
 
+### Added
+
+- Optional name lookup in PubChem for names OPSIN does not know or reads
+  without their configuration: `online=True` in `parse_name`,
+  `render_molecule`, and the new `resolve_name`, or `CHEMGLYPH_ONLINE=1`.
+  Off by default; only the name is sent. `resolve_name` also says where a
+  structure came from.
+
 ### Changed
 
 - When labels collide in the chosen layout, the drawing is tried again

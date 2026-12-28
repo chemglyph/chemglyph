@@ -27,3 +27,7 @@ class ChemGlyphReactionError(ChemGlyphError):
 
 class ChemGlyphDependencyError(ChemGlyphError):
     """Raised when an optional dependency (e.g. Java for OPSIN) is unavailable."""
+
+
+class ChemGlyphLookupError(ChemGlyphError):
+    """Raised when an online lookup the caller turned on cannot be completed."""

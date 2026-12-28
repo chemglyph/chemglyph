@@ -22,7 +22,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 from mcp.types import ImageContent, TextContent
 
-from . import __version__, parse_name, render_molecule, render_reaction, validate_structure
+from . import __version__, render_molecule, render_reaction, resolve_name, validate_structure
 from .errors import ChemGlyphError
 
 server = MCPServer(
@@ -50,7 +50,7 @@ server = MCPServer(
         "figures at the ACS Document 1996 sizes, black), 'textbook' (heavier "
         "lines, larger labels); every style draws at a fixed scale. Pass the "
         "compound's name in 'name' when you know it: the structure is checked "
-        "against it offline and a mismatch is reported, which catches a wrong "
+        "against it and a mismatch is reported, which catches a wrong "
         "SMILES before the user sees the figure. Set abbreviate to true to draw "
         "protecting groups as labels (Boc, Ts, TBS, OAc), or to a list such as "
         '["Ph", "t-Bu", "CO2Me"]; the embedded structure keeps every atom. '
@@ -213,25 +213,30 @@ def validate_structure_tool(structure: str) -> list[TextContent]:
 @server.tool(
     name="parse_name",
     description=(
-        "Convert a chemical name into canonical SMILES, offline. Use this when "
-        "the user gives a name like 'aspirin' or '阿司匹林' and you need SMILES. "
-        "English IUPAC/common names resolve via OPSIN (needs the chemglyph[opsin] "
-        "extra and a Java runtime); Chinese names resolve via the built-in "
-        "dictionary, and unknown Chinese names return a clear error (this MCP "
-        "tool cannot accept a translator callable — pre-translate to English "
-        "yourself or use the library API)."
+        "Convert a chemical name into canonical SMILES. Use this when the user "
+        "gives a name like 'caffeine' or '阿司匹林' and you need SMILES: it is "
+        "safer than writing the SMILES from memory. Systematic English names "
+        "and some common ones resolve offline via OPSIN (needs the "
+        "chemglyph[opsin] extra and a Java runtime), Chinese names via the "
+        "built-in dictionary; translate other Chinese names to English first. "
+        "Trivial names such as geosmin need PubChem, which is only asked when "
+        "the user started the server with CHEMGLYPH_ONLINE=1; the answer then "
+        "names the PubChem record, so tell the user where the structure came from."
     ),
     structured_output=False,
 )
 def parse_name_tool(name: str) -> list[TextContent]:
-    """MCP wrapper for :func:`chemglyph.parse_name`."""
+    """MCP wrapper for :func:`chemglyph.resolve_name`."""
     try:
-        smiles = parse_name(name)
+        found = resolve_name(name)
     except NotImplementedError as exc:
         return [_error(str(exc))]
     except ChemGlyphError as exc:
         return [_error(str(exc))]
-    return [TextContent(type="text", text=smiles)]
+    parts = [TextContent(type="text", text=found.smiles)]
+    if found.source == "pubchem":
+        parts.append(TextContent(type="text", text=f"source: {found.origin}"))
+    return parts
 
 
 def _error(message: str) -> TextContent:
