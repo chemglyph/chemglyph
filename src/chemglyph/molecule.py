@@ -420,6 +420,13 @@ def _verify_drawing(
     )
 
 
+def _has_open_stereo(mol: Chem.Mol) -> bool:
+    """True if a stereocentre or double bond has no configuration."""
+    return any(
+        info.specified == Chem.StereoSpecified.Unspecified for info in Chem.FindPotentialStereo(mol)
+    )
+
+
 def _check_name(mol: Chem.Mol, name: str) -> dict[str, str]:
     """Compare the structure with the one a name resolves to (offline)."""
     from .errors import ChemGlyphError
@@ -439,6 +446,21 @@ def _check_name(mol: Chem.Mol, name: str) -> dict[str, str]:
     if given["inchikey"] == named["inchikey"]:
         return {"name": name, "status": "match", "detail": f"structure matches {name!r}"}
     if given["inchikey"][:14] == named["inchikey"][:14]:
+        bare = Chem.RemoveHs(mol)
+        if (
+            given["inchikey"][-1] == named["inchikey"][-1]  # same protonation
+            and _has_open_stereo(reference)
+            and bare.HasSubstructMatch(reference, useChirality=True)
+        ):
+            return {
+                "name": name,
+                "status": "stereo_unchecked",
+                "detail": (
+                    f"structure has the connectivity of {name!r}, but the name as given does "
+                    "not fix every stereocentre, so the configuration was not checked; a "
+                    "systematic name with (R)/(S) labels checks it"
+                ),
+            }
         return {
             "name": name,
             "status": "stereo_differs",

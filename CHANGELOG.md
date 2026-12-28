@@ -4,6 +4,21 @@ Each version below is a PyPI release. The tag `vX.Y.Z` marks the exact
 commit the release was built from; for 0.1.0 to 0.1.2 this was verified by
 comparing every file in the published sdist against the repository history.
 
+## Unreleased
+
+### Fixed
+
+- English names resolve again: `parse_name` and the `name=` check called a
+  function py2opsin does not have, so with `chemglyph[opsin]` installed every
+  English name came back as "could not be checked". The tests for it were
+  skipped wherever OPSIN was missing, which included CI; CI now installs it
+  and fails if it is absent.
+- A name that does not state the configuration ("menthol") no longer makes a
+  correct structure look wrong. The check reports `stereo_unchecked`: the
+  connectivity matches, the configuration was not compared.
+- OPSIN's input file goes to a temporary directory instead of the working
+  directory.
+
 ## 0.2.0 (2026-10-27)
 
 Molecules done right: every drawing at one physical scale, checked as it

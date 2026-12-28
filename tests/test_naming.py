@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 
 import pytest
@@ -20,6 +21,16 @@ def _opsin_available() -> bool:
     return shutil.which("java") is not None
 
 
+needs_opsin = pytest.mark.skipif(not _opsin_available(), reason="needs py2opsin and Java")
+
+
+@pytest.mark.skipif("CI" not in os.environ, reason="only CI must have OPSIN")
+def test_ci_has_opsin() -> None:
+    # The name tests were skipped everywhere for months while the call into
+    # py2opsin was wrong. CI must run them.
+    assert _opsin_available()
+
+
 def test_chinese_name_in_builtin_dictionary() -> None:
     assert chemglyph.parse_name("阿司匹林") == "CC(=O)Oc1ccccc1C(=O)O"
 
@@ -29,13 +40,10 @@ def test_chinese_name_not_in_dictionary_raises_notimplemented() -> None:
         chemglyph.parse_name("六甲基苯")
 
 
-@pytest.mark.skipif(
-    not _opsin_available(),
-    reason="OPSIN + Java are required to resolve the translator's English output",
-)
+@needs_opsin
 def test_translator_hook_resolves_chinese_name() -> None:
-    smiles = chemglyph.parse_name("六甲基苯", translator=lambda _: "aspirin")
-    assert smiles == "CC(=O)Oc1ccccc1C(=O)O"
+    smiles = chemglyph.parse_name("六甲基苯", translator=lambda _: "hexamethylbenzene")
+    assert smiles == "Cc1c(C)c(C)c(C)c(C)c1C"
 
 
 def test_translator_returning_chinese_is_rejected() -> None:
@@ -59,18 +67,46 @@ def test_empty_name_rejected() -> None:
         chemglyph.parse_name("   ")
 
 
-def test_dependency_error_when_opsin_unavailable() -> None:
-    if _opsin_available():
-        pytest.skip("OPSIN and Java are available; skipping the failure-path test")
-    with pytest.raises(ChemGlyphDependencyError):
-        chemglyph.parse_name("aspirin")
+def test_dependency_error_without_java(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("chemglyph.naming.shutil.which", lambda _: None)
+    with pytest.raises(ChemGlyphDependencyError, match="Java"):
+        chemglyph.parse_name("caffeine")
 
 
-@pytest.mark.skipif(
-    shutil.which("java") is None,
-    reason="Java runtime required by OPSIN is not installed",
+@needs_opsin
+def test_english_name_resolution(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert chemglyph.parse_name("2-acetoxybenzoic acid") == "CC(=O)Oc1ccccc1C(=O)O"
+    assert not list(tmp_path.iterdir())  # nothing left in the working directory
+
+
+@needs_opsin
+def test_unknown_english_name_is_a_parse_error() -> None:
+    with pytest.raises(ChemGlyphParseError, match="Could not resolve"):
+        chemglyph.parse_name("definitely not a chemical")
+
+
+MENTHOL = "C[C@@H]1CC[C@H]([C@@H](C1)O)C(C)C"
+ISOMENTHOL = "C[C@@H]1CC[C@@H]([C@H](C1)O)C(C)C"
+MENTHOL_NAME = "(1R,2S,5R)-5-methyl-2-(propan-2-yl)cyclohexan-1-ol"
+
+
+@needs_opsin
+@pytest.mark.parametrize(
+    ("smiles", "name", "status"),
+    [
+        (MENTHOL, MENTHOL_NAME, "match"),
+        (ISOMENTHOL, MENTHOL_NAME, "stereo_differs"),
+        # OPSIN reads "menthol" without configuration: neither isomer may be
+        # called a match, and the right one may not be called wrong.
+        (MENTHOL, "(-)-menthol", "stereo_unchecked"),
+        (ISOMENTHOL, "(-)-menthol", "stereo_unchecked"),
+        ("CC(C)CC(C)O", "menthol", "mismatch"),
+        ("CC(=O)[O-]", "acetic acid", "stereo_differs"),  # charge state
+        ("Cn1c(=O)c2c(ncn2C)n(C)c1=O", "caffeine", "match"),
+    ],
 )
-def test_english_name_resolution_when_available() -> None:
-    pytest.importorskip("py2opsin")
-    smiles = chemglyph.parse_name("aspirin")
-    assert smiles == "CC(=O)Oc1ccccc1C(=O)O"
+def test_name_check_against_english_names(smiles: str, name: str, status: str) -> None:
+    result = chemglyph.render_molecule(smiles, name=name)
+    assert result.report["name_check"]["status"] == status
+    assert bool(result.warnings) == (status != "match")

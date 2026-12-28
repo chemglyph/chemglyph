@@ -10,7 +10,10 @@ from __future__ import annotations
 
 import re
 import shutil
+import tempfile
+import warnings
 from collections.abc import Callable
+from pathlib import Path
 
 from rdkit import Chem
 
@@ -89,10 +92,14 @@ def _resolve_english(text: str) -> str:
             "`pip install 'chemglyph[opsin]'` (a Java runtime is also required)."
         ) from exc
     try:
-        result = py2opsin.parse_name(text)
+        # py2opsin hands the name to OPSIN through a file, by default a fixed
+        # name in the working directory: not writable for an MCP server
+        # started from /, and shared between concurrent calls.
+        with tempfile.TemporaryDirectory() as folder, warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)  # "name not understood"
+            smiles = py2opsin(text, tmp_fpath=str(Path(folder) / "name.txt"))
     except Exception as exc:
         raise ChemGlyphDependencyError(f"OPSIN failed to run for {text!r}: {exc}") from exc
-    smiles = (result or {}).get("smiles")
     if not smiles:
         raise ChemGlyphParseError(f"Could not resolve name to a structure: {text!r}")
     mol = Chem.MolFromSmiles(smiles)
