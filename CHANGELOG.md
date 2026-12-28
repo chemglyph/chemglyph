@@ -8,6 +8,8 @@ comparing every file in the published sdist against the repository history.
 
 ### Added
 
+- A one-click extension for Claude Desktop (`chemglyph.mcpb`, built by
+  `scripts/build_mcpb.py` and attached to each GitHub release).
 - Reaction schemes at the fixed scale: `render_scheme` gives SVG, PNG, PDF,
   or CDXML with checks. All structures share bond length and letter size, a
   skeleton keeps its orientation along a route, conditions get subscripts

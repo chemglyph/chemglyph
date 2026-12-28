@@ -171,14 +171,16 @@ def _resolve_english(text: str) -> str:
         raise ChemGlyphDependencyError(
             "Name parsing requires a Java runtime for OPSIN. Install Java "
             "(e.g. `brew install openjdk` or your system package manager) and "
-            "ensure `java` is on PATH."
+            f"ensure `java` is on PATH. Online lookup in PubChem, which needs neither, is {ONLINE_HINT}."
         )
     try:
         from py2opsin import py2opsin
     except ImportError as exc:
         raise ChemGlyphDependencyError(
             "Name parsing needs the optional OPSIN binding. Install with "
-            "`pip install 'chemglyph[opsin]'` (a Java runtime is also required)."
+            "`pip install 'chemglyph[opsin]'` (a Java runtime is also required). Online "
+            f"lookup in PubChem, which needs neither, is {ONLINE_HINT} (in the Claude Desktop "
+            "extension: turn on 'Look up names in PubChem' in its settings)."
         ) from exc
     try:
         # py2opsin hands the name to OPSIN through a file, by default a fixed

@@ -202,7 +202,14 @@ belongs to several compounds you get the list, not a guess.
 
 ## MCP server
 
-Run the bundled console script (stdio transport):
+**Claude Desktop, one click.** From the next release on, download
+`chemglyph.mcpb` from the
+[releases page](https://github.com/chemglyph/chemglyph/releases) and open it.
+It needs neither Python nor a terminal, and its settings hold the folder for
+figures and the PubChem switch. To build it yourself:
+`python scripts/build_mcpb.py`.
+
+**Any other client.** Run the console script (stdio transport):
 
 <!-- mcp-name: io.github.random-orbit/chemglyph -->
 
@@ -229,7 +236,7 @@ Claude Desktop registration (macOS:
 | `render_equation` | the user asks for a formula or an equation in text | PNG image, Unicode, LaTeX, and the balance |
 | `render_reaction` | the user asks for a reaction or synthesis route | PNG image of the scheme, checks, optional ChemDraw file |
 | `validate_structure` | a SMILES may be malformed and you need a repair | validation report JSON |
-| `parse_name` | the user gives a name like "aspirin" instead of SMILES | canonical SMILES or an error |
+| `parse_name` | the user gives a name like "caffeine" instead of SMILES | canonical SMILES or an error |
 
 One thing to know about clients. Some MCP clients, LM Studio included, only
 pass the text part of a tool result to the model and never display the
