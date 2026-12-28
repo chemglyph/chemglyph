@@ -171,7 +171,8 @@ def _resolve_english(text: str) -> str:
         raise ChemGlyphDependencyError(
             "Name parsing requires a Java runtime for OPSIN. Install Java "
             "(e.g. `brew install openjdk` or your system package manager) and "
-            f"ensure `java` is on PATH. Online lookup in PubChem, which needs neither, is {ONLINE_HINT}."
+            "ensure `java` is on PATH. Online lookup in PubChem, which needs no Java, is "
+            f"{ONLINE_HINT}."
         )
     try:
         from py2opsin import py2opsin
