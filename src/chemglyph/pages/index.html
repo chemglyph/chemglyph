@@ -20,6 +20,8 @@ a { color: #14532d; } h1 { margin-bottom: .2rem; } h2 { margin-top: 2rem; font-s
 <li>Ask for a figure, for example: <em>Draw the acetylation of salicylic acid in ACS style, with conditions and yield.</em></li>
 </ol>
 <p>Other AI apps that accept a remote MCP server use the address <code>{{base}}/mcp</code>.</p>
+<h2>Look up names from a program</h2>
+<p>Two addresses answer in JSON, without a key: <a href="/api/name?name=geosmin">/api/name?name=geosmin</a> gives the structure of an English or Chinese name, and <a href="/api/check?name=ethanol&amp;structure=CCO">/api/check?name=ethanol&amp;structure=CCO</a> says whether a structure is the one that the name stands for. <a href="https://github.com/chemglyph/chemglyph/blob/main/docs/http_api.md">Details</a>.</p>
 <h2>Use it on your own computer</h2>
 <p>ChemGlyph is open source (MIT). The <a href="https://github.com/chemglyph/chemglyph/releases">Claude Desktop extension</a> and the <a href="https://pypi.org/project/chemglyph/">Python package</a> do the same without sending anything here.</p>
 <p><a href="https://github.com/chemglyph/chemglyph">Documentation and source</a> · <a href="https://github.com/chemglyph/chemglyph/issues">Report a problem</a> · <a href="/privacy">Privacy</a> · version {{version}}</p>

@@ -5,6 +5,12 @@ primary_region = "iad"
 [env]
   CHEMGLYPH_PUBLIC_URL = "https://chemglyph.fly.dev"
   CHEMGLYPH_WORKERS = "2"
+  CHEMGLYPH_METRICS_PORT = "9091"
+
+# Numbers of requests, collected by Fly's monitoring over the private network.
+[metrics]
+  port = 9091
+  path = "/metrics"
 
 [http_service]
   internal_port = 8080

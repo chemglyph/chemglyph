@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import json
 import os
 import re
 import socket
@@ -10,6 +11,7 @@ import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 
 import anyio
@@ -319,3 +321,56 @@ def test_full_queue_is_refused() -> None:
         assert sum("busy" in answer for answer in answers) == 2
     finally:
         pool.close()
+
+
+def _json(url: str, **arguments: str) -> tuple[int, dict, dict]:
+    status, headers, body = _get(f"{url}?{urllib.parse.urlencode(arguments)}")
+    return status, json.loads(body), headers
+
+
+def test_name_lookup_over_http(base: str) -> None:
+    status, found, headers = _json(f"{base}/api/name", name="香豆素")
+    assert status == 200 and found["smiles"] == "O=c1ccc2ccccc2o1"
+    assert found["formula"] == "C9H6O2" and "PubChem CID 323" in found["source"]
+    assert headers["access-control-allow-origin"] == "*"
+    status, found, headers = _json(f"{base}/api/name", name="no such compound")
+    assert status == 404 and found["error"] and "cache-control" not in headers
+    assert _json(f"{base}/api/name")[0] == 400
+    assert _json(f"{base}/api/name", name="x" * 1001)[0] == 422
+
+
+def test_name_check_over_http(base: str) -> None:
+    def check(name: str, structure: str) -> tuple[int, dict]:
+        return _json(f"{base}/api/check", name=name, structure=structure)[:2]
+
+    assert check("ethanol", "CCO")[1]["match"] is True
+    mirror = check("(-)-menthol", "C[C@@H]1CC[C@@H]([C@H](C1)O)C(C)C")[1]
+    assert (mirror["match"], mirror["status"]) == (False, "stereo_differs")
+    assert mirror["given"]["inchikey"] != mirror["named"]["inchikey"]
+    unknown = check("no such compound", "CCO")[1]
+    assert unknown["match"] is None and unknown["named"] is None
+    assert check("ethanol", "C((")[0] == 422
+    assert check("ethanol", "C" * (3 * MAX_ATOMS + 1))[0] == 422
+    assert _json(f"{base}/api/check", name="ethanol")[0] == 400
+
+
+def test_usage_is_counted_without_content(tmp_path) -> None:
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+    process, base = _start(tmp_path, CHEMGLYPH_METRICS_PORT=str(port))
+    try:
+        _json(f"{base}/api/name", name="aspirin")
+        _json(f"{base}/api/name", name="no such compound")
+        _call(base, "render_molecule", {"structure": SECRET})
+        _call(base, "render_molecule", {"structure": "C(("})
+        text = _get(f"http://127.0.0.1:{port}/metrics")[2].decode()
+        assert _get(f"{base}/metrics")[0] == 404
+    finally:
+        process.kill()
+    assert text.splitlines()[1:] == [
+        'chemglyph_requests_total{kind="api_name",result="error"} 1',
+        'chemglyph_requests_total{kind="api_name",result="ok"} 1',
+        'chemglyph_requests_total{kind="molecule",result="error"} 1',
+        'chemglyph_requests_total{kind="molecule",result="ok"} 1',
+    ]

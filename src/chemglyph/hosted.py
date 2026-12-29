@@ -9,7 +9,12 @@ Settings come from the environment: ``PORT`` (8080), ``CHEMGLYPH_PUBLIC_URL``
 (the address people reach the server at), ``CHEMGLYPH_WORKERS`` (2),
 ``CHEMGLYPH_TIMEOUT`` (seconds per drawing, 20), ``CHEMGLYPH_RATE``
 (requests a minute per address, 600; all users of claude.ai share a few
-addresses), and ``CHEMGLYPH_ONLINE`` (also look names up in PubChem; off).
+addresses), ``CHEMGLYPH_ONLINE`` (also look names up in PubChem; off), and
+``CHEMGLYPH_METRICS_PORT`` (serve the number of requests of each kind there,
+for monitoring; off).
+
+Programs that do not speak MCP can use ``/api/name`` and ``/api/check``; see
+docs/http_api.md.
 """
 
 from __future__ import annotations
@@ -18,9 +23,11 @@ import base64
 import json
 import os
 import re
+import threading
 import time
 import zlib
 from collections import Counter
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
 from typing import Any
 
@@ -40,12 +47,14 @@ from . import (
     render_molecule,
     render_scheme,
 )
-from .errors import ChemGlyphError
-from .naming import online_default
+from .errors import ChemGlyphError, ChemGlyphParseError
+from .molecule import check_name, describe_smiles
+from .naming import online_default, resolve_name
 from .workers import WorkerError, WorkerPool
 
 MAX_ATOMS = 300
 MAX_STEPS = 12
+MAX_NAME = 1_000
 MAX_ARROWS = 12  # in one frame of a mechanism
 MAX_TEXT = 100_000  # a large molfile
 MAX_LINK = 6_000  # longer links break in some browsers and chats
@@ -172,6 +181,26 @@ def _draw_file(tool: str, arguments: dict[str, Any], fmt: str) -> bytes | str:
     return data.encode() if isinstance(data, str) else data
 
 
+def _look_up(name: str) -> tuple[int, dict[str, Any]]:
+    """HTTP status and answer of ``/api/name``."""
+    try:
+        found = resolve_name(name)
+    except (NotImplementedError, ChemGlyphError) as exc:
+        return 404, {"error": str(exc)}
+    return 200, {"name": name, **describe_smiles(found.smiles), "source": found.origin}
+
+
+def _compare(name: str, structure: str) -> tuple[int, dict[str, Any]]:
+    """HTTP status and answer of ``/api/check``."""
+    try:
+        _check_size("molecule", {"structure": structure})
+        return 200, {"name": name, **check_name(structure, name)}
+    except ChemGlyphParseError as exc:
+        return 422, {"error": f"the structure cannot be read: {exc}"}
+    except ChemGlyphError as exc:
+        return 422, {"error": str(exc)}
+
+
 def _warm_up() -> None:
     # RDKit writes structures it cannot read to stderr, which hosts keep as logs.
     nowhere = os.open(os.devnull, os.O_WRONLY)
@@ -217,6 +246,44 @@ def _links(base: str, tool: str, arguments: dict[str, Any]) -> str:
 # --- the server -----------------------------------------------------------------
 
 
+class Usage:
+    """How often each tool and address was used. Holds numbers, no content."""
+
+    def __init__(self) -> None:
+        self.counts: Counter[tuple[str, str]] = Counter()
+
+    def add(self, kind: str, ok: bool) -> None:
+        self.counts[kind, "ok" if ok else "error"] += 1
+
+    def text(self) -> str:
+        """The counts in the format that Prometheus reads."""
+        lines = ["# TYPE chemglyph_requests_total counter"]
+        for (kind, result), count in sorted(self.counts.items()):
+            labels = f'kind="{kind}",result="{result}"'
+            lines.append(f"chemglyph_requests_total{{{labels}}} {count}")
+        return "\n".join(lines) + "\n"
+
+    def serve(self, port: int) -> ThreadingHTTPServer:
+        """Answer on a port of its own, which the public address does not reach."""
+        usage = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:
+                body = usage.text().encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain; version=0.0.4")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, format: str, *args: Any) -> None:
+                pass
+
+        server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return server
+
+
 class RateLimit:
     """ASGI middleware: at most ``rate`` requests a minute from one address."""
 
@@ -257,8 +324,9 @@ def _descriptions() -> dict[str, str]:
     return found
 
 
-def build_server(pool: WorkerPool, base: str) -> MCPServer:
+def build_server(pool: WorkerPool, base: str, usage: Usage | None = None) -> MCPServer:
     """The MCP server with its web pages; drawings run in ``pool``."""
+    usage = usage or Usage()
     server = MCPServer(
         name="chemglyph",
         title="ChemGlyph",
@@ -275,6 +343,7 @@ def build_server(pool: WorkerPool, base: str) -> MCPServer:
             parts = await pool.run(_call_tool, tool, arguments)
         except WorkerError as exc:
             parts = [{"text": f"ChemGlyph error: {exc}"}]
+        usage.add(tool, not parts[0].get("text", "").startswith("ChemGlyph error"))
         content: list[ImageContent | TextContent] = [
             ImageContent(type="image", data=part["image"], mime_type="image/png")
             if "image" in part
@@ -383,6 +452,34 @@ def build_server(pool: WorkerPool, base: str) -> MCPServer:
             },
         )
 
+    async def answer(kind: str, function, needed: tuple[str, ...], request: Request) -> Response:
+        """Run a lookup with the query's arguments and answer in JSON."""
+        given = [request.query_params.get(key, "").strip() for key in needed]
+        if not all(given):
+            example = f"{base}/api/{kind}?" + "&".join(f"{key}=..." for key in needed)
+            status, body = 400, {"error": f"needed: {', '.join(needed)}", "example": example}
+        elif len(given[0]) > MAX_NAME:
+            status, body = 422, {"error": "the name is too long"}
+        else:
+            try:
+                status, body = await pool.run(function, *given)
+            except WorkerError as exc:
+                status, body = 503, {"error": str(exc)}
+        usage.add(f"api_{kind}", status == 200)
+        headers = {"Access-Control-Allow-Origin": "*", "X-Content-Type-Options": "nosniff"}
+        if status == 200:
+            headers["Cache-Control"] = "public, max-age=86400"
+        text = json.dumps(body, ensure_ascii=False, indent=1) + "\n"
+        return Response(text, status, headers, "application/json; charset=utf-8")
+
+    @server.custom_route("/api/name", methods=["GET"])
+    async def api_name(request: Request) -> Response:
+        return await answer("name", _look_up, ("name",), request)
+
+    @server.custom_route("/api/check", methods=["GET"])
+    async def api_check(request: Request) -> Response:
+        return await answer("check", _compare, ("name", "structure"), request)
+
     @server.custom_route("/health", methods=["GET"])
     async def health(request: Request) -> Response:
         return JSONResponse({"status": "ok", "version": __version__})
@@ -417,9 +514,9 @@ def _page(name: str, base: str) -> HTMLResponse:
     return HTMLResponse(text.replace("{{base}}", base).replace("{{version}}", __version__))
 
 
-def build_app(pool: WorkerPool, base: str, rate: int = 600):
+def build_app(pool: WorkerPool, base: str, rate: int = 600, usage: Usage | None = None):
     """The ASGI application."""
-    server = build_server(pool, base)
+    server = build_server(pool, base, usage)
     app = server.streamable_http_app(
         stateless_http=True,
         json_response=True,
@@ -442,7 +539,10 @@ def main() -> None:
         timeout=float(os.environ.get("CHEMGLYPH_TIMEOUT", "20")),
         setup=_warm_up,
     )
-    app = build_app(pool, base, int(os.environ.get("CHEMGLYPH_RATE", "600")))
+    usage = Usage()
+    if os.environ.get("CHEMGLYPH_METRICS_PORT"):
+        usage.serve(int(os.environ["CHEMGLYPH_METRICS_PORT"]))
+    app = build_app(pool, base, int(os.environ.get("CHEMGLYPH_RATE", "600")), usage)
     try:
         # No access log: the links in it would hold what people drew.
         uvicorn.run(app, host="0.0.0.0", port=port, access_log=False, log_level="warning")

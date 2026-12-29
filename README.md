@@ -220,6 +220,10 @@ Only the name is sent, never a structure. PubChem gathers names from many
 depositors and some are wrong, so the record is always reported; when a name
 belongs to several compounds you get the list, not a guess.
 
+`chemglyph.check_name(structure, name)` compares a structure with a name
+without drawing it. The hosted server answers the same questions to any
+program, in JSON: see [docs/http_api.md](docs/http_api.md).
+
 ## MCP server
 
 **In the browser, nothing to install.** In Claude, open the connector

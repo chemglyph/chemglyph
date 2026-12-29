@@ -147,3 +147,21 @@ def test_table_is_well_formed() -> None:
     for name, (smiles, record) in list(table.items())[::97]:
         assert name == name_table.normalize(name)
         assert Chem.MolFromSmiles(smiles) is not None and record.startswith(("Q", "CID"))
+
+
+@pytest.mark.parametrize(
+    ("structure", "name", "match", "status"),
+    [
+        ("CC(=O)Oc1ccccc1C(=O)O", "阿司匹林", True, "match"),
+        ("InChI=1S/C2H6O/c1-2-3/h3H,2H2,1H3", "ethanol", True, "match"),
+        ("CCO", "methanol", False, "mismatch"),
+        ("C[C@@H]1CC[C@@H]([C@H](C1)O)C(C)C", "(-)-menthol", False, "stereo_differs"),
+        ("CC(=O)[O-]", "acetic acid", False, "stereo_differs"),
+        ("CCO", "no such compound", None, "unchecked"),
+    ],
+)
+def test_check_name(structure: str, name: str, match: bool | None, status: str) -> None:
+    result = chemglyph.check_name(structure, name)
+    assert (result["match"], result["status"]) == (match, status)
+    assert (result["named"] is None) == (status == "unchecked")
+    assert (result["given"]["inchikey"] == (result["named"] or {}).get("inchikey")) == bool(match)

@@ -4,6 +4,16 @@ Each version below is a PyPI release. The tag `vX.Y.Z` marks the exact
 commit the release was built from; for 0.1.0 to 0.1.2 this was verified by
 comparing every file in the published sdist against the repository history.
 
+## Unreleased
+
+### Added
+
+- `check_name(structure, name)` says whether a structure is the one that a
+  name stands for, including its configuration, without drawing it.
+- The hosted server answers `/api/name` and `/api/check` in JSON for programs
+  that do not speak MCP. See docs/http_api.md. It counts requests by kind,
+  without their content.
+
 ## 0.4.0 (2026-12-29)
 
 Mechanisms with curved arrows, 110,000 compound names offline, and a hosted

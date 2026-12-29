@@ -2,6 +2,8 @@
 
 `python -m chemglyph.hosted` serves ChemGlyph as a remote MCP server at
 `/mcp`, for AI apps that run in the browser and cannot start a local program.
+Programs can look up and check names at `/api/name` and `/api/check`
+([http_api.md](http_api.md)).
 It has no accounts. `/` explains how to connect and `/privacy` what happens
 to the data.
 
@@ -26,6 +28,7 @@ to the data.
 | `CHEMGLYPH_WORKERS` | 2 | drawings at the same time, about 200 MB each |
 | `CHEMGLYPH_TIMEOUT` | 20 | seconds per drawing |
 | `CHEMGLYPH_RATE` | 600 | requests a minute from one address; users of claude.ai share a few addresses, so this cannot be a limit per person |
+| `CHEMGLYPH_METRICS_PORT` | off | serve the number of requests of each kind on this port, for monitoring; not for the public |
 | `CHEMGLYPH_ONLINE` | off | also look names up in PubChem; the public server leaves it off, so it calls no other service |
 
 ## Deployment on Fly.io

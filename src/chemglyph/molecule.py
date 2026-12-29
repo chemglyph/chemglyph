@@ -7,6 +7,7 @@ import math
 import re
 import warnings as _warnings
 from dataclasses import dataclass, field
+from typing import Any
 
 from rdkit import Chem, Geometry
 from rdkit.Chem import Descriptors, rdMolDescriptors
@@ -24,7 +25,7 @@ from .layout import (
     space_fragments,
 )
 from .metadata import identity, quiet
-from .naming import has_open_stereo, resolve_name
+from .naming import ResolvedName, has_open_stereo, resolve_name
 from .profiles import PROFILES, RENAMED, Profile
 from .styles import STYLES, StyleSpec, get_style
 from .svg_utils import apply_post, parse_hex_color
@@ -534,8 +535,48 @@ def _verify_drawing(
     )
 
 
+def check_name(structure: str, name: str, online: bool | None = None) -> dict[str, Any]:
+    """Compare a structure with the one that a name stands for, without drawing.
+
+    Args:
+        structure: SMILES, InChI, or a molblock.
+        name: an English or Chinese name; see :func:`chemglyph.resolve_name`.
+        online: allow sending the name to PubChem, as in ``resolve_name``.
+
+    Returns:
+        ``match`` is ``True``, ``False``, or ``None`` when it could not be
+        decided. ``status`` says why: ``match``, ``mismatch``,
+        ``stereo_differs`` (same connectivity, other configuration or charge
+        state), ``stereo_unchecked`` (the name leaves a stereocentre open), or
+        ``unchecked`` (the name is unknown). ``detail`` explains it, and
+        ``given`` and ``named`` hold the two structures.
+    """
+    mol = _parse_structure(structure)
+    result, found = _look_up_and_compare(mol, name, online)
+    named = {**describe_smiles(found.smiles), "source": found.origin} if found else None
+    return {
+        "match": {"match": True, "mismatch": False, "stereo_differs": False}.get(result["status"]),
+        "status": result["status"],
+        "detail": result["detail"],
+        "given": describe_smiles(Chem.MolToSmiles(Chem.RemoveHs(mol))),
+        "named": named,
+    }
+
+
+def describe_smiles(smiles: str) -> dict[str, str]:
+    """Canonical SMILES, InChIKey, and formula of a structure."""
+    facts = identity(Chem.MolFromSmiles(smiles))
+    return {"smiles": smiles, "inchikey": facts["inchikey"], "formula": facts["formula"]}
+
+
 def _check_name(mol: Chem.Mol, name: str, online: bool | None = None) -> dict[str, str]:
     """Compare the structure with the one a name resolves to."""
+    return _look_up_and_compare(mol, name, online)[0]
+
+
+def _look_up_and_compare(
+    mol: Chem.Mol, name: str, online: bool | None
+) -> tuple[dict[str, str], ResolvedName | None]:
     from .errors import ChemGlyphError
 
     try:
@@ -545,12 +586,12 @@ def _check_name(mol: Chem.Mol, name: str, online: bool | None = None) -> dict[st
             "name": name,
             "status": "unchecked",
             "detail": f"name {name!r} could not be checked: {exc}",
-        }
+        }, None
     result = _compare_with_name(mol, name, found.smiles)
     result["source"] = found.source
     if found.source in ("pubchem", "table"):
         result["detail"] += f"; the name was looked up in {found.origin}"
-    return result
+    return result, found
 
 
 def _compare_with_name(mol: Chem.Mol, name: str, resolved: str) -> dict[str, str]:
