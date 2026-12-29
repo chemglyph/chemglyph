@@ -1,9 +1,9 @@
 """Name-to-structure conversion (see §8 and v0.2 of the specification).
 
-English IUPAC/common names resolve offline through OPSIN (optional
-``py2opsin``). Chinese names resolve through a small built-in dictionary, or
-through an optional caller-provided ``translator`` that converts the name to
-English first. PubChem is asked only when the caller turns that on.
+Common English and Chinese names resolve offline through a built-in table,
+systematic English names through OPSIN (optional ``py2opsin``). For other
+Chinese names a caller can provide a ``translator`` to English. PubChem is
+asked only when the caller turns that on.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pathlib import Path
 
 from rdkit import Chem
 
+from . import name_table
 from .errors import ChemGlyphDependencyError, ChemGlyphError, ChemGlyphParseError
 from .zh_dict import ZH_NAMES
 
@@ -30,19 +31,24 @@ ONLINE_HINT = "off unless you pass online=True or set CHEMGLYPH_ONLINE=1"
 class ResolvedName:
     """A structure found for a name, and where it came from.
 
-    ``source`` is ``"dictionary"``, ``"opsin"``, or ``"pubchem"``; ``cid`` is
-    the PubChem record for the last one.
+    ``source`` is ``"dictionary"``, ``"table"``, ``"opsin"``, or
+    ``"pubchem"``; ``cid`` is the PubChem record for the last one, and
+    ``record`` the Wikidata or PubChem record behind a table entry.
     """
 
     smiles: str
     source: str
     cid: int | None = None
+    record: str | None = None
 
     @property
     def origin(self) -> str:
         """The source in words, for messages."""
         if self.source == "pubchem":
             return f"PubChem CID {self.cid}"
+        if self.source == "table":
+            record = (self.record or "").replace("CID", "PubChem CID ")
+            return f"the built-in name table ({record.replace('Q', 'Wikidata Q')})"
         return {"opsin": "OPSIN", "dictionary": "the built-in dictionary"}[self.source]
 
 
@@ -71,17 +77,17 @@ def resolve_name(
 ) -> ResolvedName:
     """Find the structure a name stands for.
 
-    The built-in dictionary comes first (Chinese names, and Latin-script
-    aliases such as "TNT", "DMSO", and "DMF"), then OPSIN, then PubChem if
+    The built-in dictionary and name table come first (English and Chinese
+    names, and short forms such as "DMSO"), then OPSIN, then PubChem if
     ``online`` allows it. PubChem is asked for names the others do not know,
-    and for names OPSIN reads without their configuration, such as
-    "(-)-menthol"; there its answer counts only if the connectivity agrees.
+    and for names OPSIN reads without their configuration; there its answer
+    counts only if the connectivity agrees.
 
     Args:
         name: an English or Chinese chemical name.
         translator: optional callable converting a Chinese name to English;
-            used only when the name is not in the built-in Chinese
-            dictionary. ChemGlyph itself never translates online.
+            used only when the name is not in the built-in table.
+            ChemGlyph itself never translates online.
         online: allow sending the name to PubChem. ``None`` follows the
             ``CHEMGLYPH_ONLINE`` environment variable, which is off unless set.
 
@@ -99,6 +105,9 @@ def resolve_name(
         online = online_default()
     if text in ZH_NAMES:
         return ResolvedName(_canonicalize_dict_entry(text), "dictionary")
+    entry = name_table.lookup(text)
+    if entry is not None:
+        return ResolvedName(entry[0], "table", record=entry[1])
     if _CJK_RE.search(text):
         if translator is None and online:
             return _resolve_online(text)
@@ -150,8 +159,8 @@ def _canonicalize_dict_entry(text: str) -> str:
 def _translate(text: str, translator: Callable[[str], str] | None) -> str:
     if translator is None:
         raise NotImplementedError(
-            f"Chinese name {text!r} is not in ChemGlyph's built-in dictionary "
-            f"({len(ZH_NAMES)} entries). Provide the English name, or pass a "
+            f"Chinese name {text!r} is not in ChemGlyph's built-in name table. "
+            "Provide the English name, or pass a "
             "`translator` callable that converts it to English. Online lookup "
             f"in PubChem is {ONLINE_HINT}."
         )

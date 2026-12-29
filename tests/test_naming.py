@@ -9,6 +9,7 @@ import pytest
 from rdkit import Chem
 
 import chemglyph
+from chemglyph import name_table
 from chemglyph.errors import ChemGlyphDependencyError, ChemGlyphParseError
 from chemglyph.zh_dict import ZH_NAMES
 
@@ -36,19 +37,19 @@ def test_chinese_name_in_builtin_dictionary() -> None:
 
 
 def test_chinese_name_not_in_dictionary_raises_notimplemented() -> None:
-    with pytest.raises(NotImplementedError, match="built-in dictionary"):
-        chemglyph.parse_name("六甲基苯")
+    with pytest.raises(NotImplementedError, match="built-in name table"):
+        chemglyph.parse_name("某未知化合物")
 
 
 @needs_opsin
 def test_translator_hook_resolves_chinese_name() -> None:
-    smiles = chemglyph.parse_name("六甲基苯", translator=lambda _: "hexamethylbenzene")
+    smiles = chemglyph.parse_name("某未知化合物", translator=lambda _: "hexamethylbenzene")
     assert smiles == "Cc1c(C)c(C)c(C)c(C)c1C"
 
 
 def test_translator_returning_chinese_is_rejected() -> None:
     with pytest.raises(ChemGlyphParseError, match="another Chinese"):
-        chemglyph.parse_name("六甲基苯", translator=lambda _: "阿司匹林")
+        chemglyph.parse_name("某未知化合物", translator=lambda _: "另一未知物")
 
 
 def test_dictionary_entries_are_valid() -> None:
@@ -70,7 +71,7 @@ def test_empty_name_rejected() -> None:
 def test_dependency_error_without_java(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("chemglyph.naming.shutil.which", lambda _: None)
     with pytest.raises(ChemGlyphDependencyError, match="Java"):
-        chemglyph.parse_name("caffeine")
+        chemglyph.parse_name("4-ethyl-3-nitrobenzoic acid")
 
 
 @needs_opsin
@@ -97,10 +98,12 @@ MENTHOL_NAME = "(1R,2S,5R)-5-methyl-2-(propan-2-yl)cyclohexan-1-ol"
     [
         (MENTHOL, MENTHOL_NAME, "match"),
         (ISOMENTHOL, MENTHOL_NAME, "stereo_differs"),
-        # OPSIN reads "menthol" without configuration: neither isomer may be
-        # called a match, and the right one may not be called wrong.
-        (MENTHOL, "(-)-menthol", "stereo_unchecked"),
-        (ISOMENTHOL, "(-)-menthol", "stereo_unchecked"),
+        (MENTHOL, "(-)-menthol", "match"),
+        (ISOMENTHOL, "(-)-menthol", "stereo_differs"),
+        # "menthol" says no configuration: neither isomer may be called a
+        # match, and the right one may not be called wrong.
+        (MENTHOL, "menthol", "stereo_unchecked"),
+        (MENTHOL, "5-methyl-2-(propan-2-yl)cyclohexan-1-ol", "stereo_unchecked"),
         ("CC(C)CC(C)O", "menthol", "mismatch"),
         ("CC(=O)[O-]", "acetic acid", "stereo_differs"),  # charge state
         ("Cn1c(=O)c2c(ncn2C)n(C)c1=O", "caffeine", "match"),
@@ -110,3 +113,37 @@ def test_name_check_against_english_names(smiles: str, name: str, status: str) -
     result = chemglyph.render_molecule(smiles, name=name)
     assert result.report["name_check"]["status"] == status
     assert bool(result.warnings) == (status != "match")
+
+
+@pytest.mark.parametrize(
+    ("name", "smiles"),
+    [
+        ("aspirin", "CC(=O)Oc1ccccc1C(=O)O"),
+        ("Geosmin", "C[C@H]1CCC[C@@]2([C@@]1(CCCC2)O)C"),
+        ("(\u2212)-Menthol", MENTHOL),
+        ("ammonia", "N"),
+        ("water", "O"),
+        ("limonene", "CC1=CCC(CC1)C(C)=C"),
+        ("(R)-limonene", "CC1=CC[C@@H](CC1)C(C)=C"),
+        ("Iso E Super", "CC(=O)[C@@]1(C)CC2=C(CCCC2(C)C)C[C@@H]1C"),
+        ("柠檬烯", "CC1=CCC(CC1)C(C)=C"),
+        ("石竹烯", None),
+        ("水楊酸", "OC(=O)c1ccccc1O"),
+        ("水杨酸", "OC(=O)c1ccccc1O"),
+    ],
+)
+def test_table_knows_common_names(name: str, smiles: str | None) -> None:
+    found = chemglyph.resolve_name(name)
+    assert found.source == "table" and found.record in found.origin.replace(
+        "Wikidata ", ""
+    ).replace("PubChem CID ", "CID")
+    if smiles:
+        assert found.smiles == Chem.CanonSmiles(smiles)
+
+
+def test_table_is_well_formed() -> None:
+    table = name_table._table()
+    assert len(table) > 100_000
+    for name, (smiles, record) in list(table.items())[::97]:
+        assert name == name_table.normalize(name)
+        assert Chem.MolFromSmiles(smiles) is not None and record.startswith(("Q", "CID"))

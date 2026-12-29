@@ -4,8 +4,11 @@ RUN useradd --create-home chemglyph
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
-RUN pip install --no-cache-dir .
+# jdk4py is a Java runtime, for OPSIN, which reads systematic names.
+RUN pip install --no-cache-dir ".[opsin]" jdk4py \
+    && ln -s "$(python -c 'import jdk4py; print(jdk4py.JAVA)')" /usr/local/bin/java
 USER chemglyph
-ENV PORT=8080 CHEMGLYPH_ONLINE=1
+# Java runs under the memory limit of the drawing processes.
+ENV PORT=8080 JAVA_TOOL_OPTIONS="-Xmx160m -XX:CompressedClassSpaceSize=64m -XX:ReservedCodeCacheSize=48m"
 EXPOSE 8080
 CMD ["python", "-m", "chemglyph.hosted"]

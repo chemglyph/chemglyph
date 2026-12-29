@@ -9,7 +9,7 @@ Settings come from the environment: ``PORT`` (8080), ``CHEMGLYPH_PUBLIC_URL``
 (the address people reach the server at), ``CHEMGLYPH_WORKERS`` (2),
 ``CHEMGLYPH_TIMEOUT`` (seconds per drawing, 20), ``CHEMGLYPH_RATE``
 (requests a minute per address, 600; all users of claude.ai share a few
-addresses), and ``CHEMGLYPH_ONLINE`` (name lookup in PubChem).
+addresses), and ``CHEMGLYPH_ONLINE`` (also look names up in PubChem; off).
 """
 
 from __future__ import annotations
@@ -31,8 +31,9 @@ from mcp.types import ImageContent, TextContent, ToolAnnotations
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 
-from . import __version__, mcp_server, render_equation, render_molecule, render_scheme
+from . import __version__, mcp_server, naming, render_equation, render_molecule, render_scheme
 from .errors import ChemGlyphError
+from .naming import online_default
 from .workers import WorkerError, WorkerPool
 
 MAX_ATOMS = 300
@@ -75,8 +76,8 @@ _LOCAL_TEXT = [
         r"The PNG is saved to Downloads/chemglyph unless save is false\."
     ),
     re.compile(
-        r"Systematic English names and some common ones resolve offline .*?"
-        r"names the PubChem record, so tell"
+        r"Other systematic English names need the .*? "
+        r"started the server with CHEMGLYPH_ONLINE=1\. "
     ),
 ]
 _LINKS = (
@@ -157,7 +158,8 @@ def _warm_up() -> None:
     nowhere = os.open(os.devnull, os.O_WRONLY)
     os.dup2(nowhere, 1)
     os.dup2(nowhere, 2)
-    render_molecule("C", fmt="png")
+    naming.ONLINE_HINT = "not used by this server"
+    render_molecule("C", fmt="png", name="methane")
     render_equation("H2O", fmt="png")
 
 
@@ -229,8 +231,7 @@ def _descriptions() -> dict[str, str]:
         for pattern in _LOCAL_TEXT[:3]:
             text = pattern.sub("", text)
         text = _LOCAL_TEXT[3].sub(
-            "Systematic, trivial, and trade names all work: they are looked up in PubChem, "
-            "and the answer names the PubChem record, so tell",
+            "Other systematic English names are read by OPSIN. ",
             text,
         )
         found[tool.name] = text.strip() + (_LINKS if tool.name.startswith("render") else "")
@@ -265,7 +266,7 @@ def build_server(pool: WorkerPool, base: str) -> MCPServer:
             content.append(TextContent(type="text", text=_links(base, tool, arguments)))
         return content
 
-    def tool(name: str, title: str, reaches_out: bool = False):
+    def tool(name: str, title: str):
         return server.tool(
             name=name,
             title=title,
@@ -275,12 +276,12 @@ def build_server(pool: WorkerPool, base: str) -> MCPServer:
                 read_only_hint=True,
                 destructive_hint=False,
                 idempotent_hint=True,
-                open_world_hint=reaches_out,
+                open_world_hint=online_default(),
             ),
             structured_output=False,
         )
 
-    @tool("render_molecule", "Draw a molecule", reaches_out=True)
+    @tool("render_molecule", "Draw a molecule")
     async def molecule(
         structure: str,
         style: str = "screen",
@@ -320,7 +321,7 @@ def build_server(pool: WorkerPool, base: str) -> MCPServer:
             },
         )
 
-    @tool("render_reaction", "Draw a reaction scheme", reaches_out=True)
+    @tool("render_reaction", "Draw a reaction scheme")
     async def reaction(spec: dict[str, Any]) -> list[ImageContent | TextContent]:
         return await call("reaction", {"spec": spec})
 
@@ -328,7 +329,7 @@ def build_server(pool: WorkerPool, base: str) -> MCPServer:
     async def validate(structure: str) -> list[ImageContent | TextContent]:
         return await call("validate", {"structure": structure})
 
-    @tool("parse_name", "Find a structure by name", reaches_out=True)
+    @tool("parse_name", "Find a structure by name")
     async def parse(name: str) -> list[ImageContent | TextContent]:
         return await call("name", {"name": name})
 

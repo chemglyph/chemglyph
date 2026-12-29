@@ -13,7 +13,7 @@ import pytest
 from rdkit import Chem
 
 import chemglyph
-from chemglyph import naming, pubchem
+from chemglyph import name_table, naming, pubchem
 from chemglyph.errors import ChemGlyphLookupError, ChemGlyphParseError
 
 MENTHOL = "C[C@@H]1CC[C@H]([C@@H](C1)O)C(C)C"
@@ -52,6 +52,7 @@ def asked(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         return io.BytesIO(json.dumps({"PropertyTable": {"Properties": rows}}).encode())
 
     monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    monkeypatch.setattr(name_table, "lookup", lambda name: None)  # else nothing is asked
     monkeypatch.setattr(pubchem, "_INTERVAL", 0.0)
     monkeypatch.delenv("CHEMGLYPH_ONLINE", raising=False)
     pubchem.lookup.cache_clear()
@@ -85,6 +86,11 @@ def test_names_resolved_offline_are_not_sent(asked: list[str], opsin: dict[str, 
     assert chemglyph.resolve_name("ethanol", online=True).source == "opsin"
     assert chemglyph.resolve_name("阿司匹林", online=True).source == "dictionary"
     assert asked == []
+
+
+def test_names_in_the_table_are_not_sent(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("urllib.request.urlopen", lambda *a, **k: pytest.fail("asked PubChem"))
+    assert chemglyph.resolve_name("geosmin", online=True).source == "table"
 
 
 def test_trivial_name(asked: list[str], opsin: dict[str, str]) -> None:

@@ -13,6 +13,10 @@ comparing every file in the published sdist against the repository history.
   and logs nothing. docs/hosting.md has the container, the limits, and the
   deployment.
 - The MCP tools carry titles and read-only or write annotations.
+- A built-in table of 110,000 English and Chinese names for 30,000 compounds.
+  Names such as aspirin, geosmin, or (-)-menthol now resolve and are checked
+  offline, without Java and without asking PubChem. It is built from Wikidata
+  (CC0) by `scripts/make_name_table.py`.
 
 ## 0.3.0 (2026-12-29)
 

@@ -189,10 +189,10 @@ def test_parse_name_chinese_dictionary_resolves() -> None:
 
 
 def test_parse_name_unknown_chinese_is_surfaced_as_error_text() -> None:
-    result = _call_tool("parse_name", {"name": "六甲基苯"})
+    result = _call_tool("parse_name", {"name": "某未知化合物"})
     assert not result.is_error
     text = next(item for item in result.content if item.type == "text")
-    assert "built-in dictionary" in text.text
+    assert "built-in name table" in text.text
 
 
 def test_render_molecule_checks_the_name_and_reports_verification() -> None:

@@ -295,13 +295,13 @@ def validate_structure_tool(structure: str) -> list[TextContent]:
     description=(
         "Convert a chemical name into canonical SMILES. Use this when the user "
         "gives a name like 'caffeine' or '阿司匹林' and you need SMILES: it is "
-        "safer than writing the SMILES from memory. Systematic English names "
-        "and some common ones resolve offline via OPSIN (needs the "
-        "chemglyph[opsin] extra and a Java runtime), Chinese names via the "
-        "built-in dictionary; translate other Chinese names to English first. "
-        "Trivial names such as geosmin need PubChem, which is only asked when "
-        "the user started the server with CHEMGLYPH_ONLINE=1; the answer then "
-        "names the PubChem record, so tell the user where the structure came from."
+        "safer than writing the SMILES from memory. Common English and Chinese "
+        "names resolve offline from a built-in table of 110,000 names; for a "
+        "Chinese name that is not in it, try the English name. Other systematic "
+        "English names need the chemglyph[opsin] extra and a Java runtime. "
+        "Names found in neither are looked up in PubChem only when the user "
+        "started the server with CHEMGLYPH_ONLINE=1. "
+        "The answer names its source: tell the user where the structure came from."
     ),
     structured_output=False,
 )
@@ -314,7 +314,7 @@ def parse_name_tool(name: str) -> list[TextContent]:
     except ChemGlyphError as exc:
         return [_error(str(exc))]
     parts = [TextContent(type="text", text=found.smiles)]
-    if found.source == "pubchem":
+    if found.source in ("pubchem", "table"):
         parts.append(TextContent(type="text", text=f"source: {found.origin}"))
     return parts
 

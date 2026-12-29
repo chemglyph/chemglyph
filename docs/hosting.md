@@ -26,7 +26,7 @@ to the data.
 | `CHEMGLYPH_WORKERS` | 2 | drawings at the same time, about 200 MB each |
 | `CHEMGLYPH_TIMEOUT` | 20 | seconds per drawing |
 | `CHEMGLYPH_RATE` | 600 | requests a minute from one address; users of claude.ai share a few addresses, so this cannot be a limit per person |
-| `CHEMGLYPH_ONLINE` | off, on in the container | look names up in PubChem |
+| `CHEMGLYPH_ONLINE` | off | also look names up in PubChem; the public server leaves it off, so it calls no other service |
 
 ## Deployment on Fly.io
 

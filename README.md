@@ -104,8 +104,8 @@ chemglyph.read_structure(result.data)  # the RDKit molecule embedded in the SVG 
 
 A name that belongs to another structure produces a warning, which catches a
 wrong SMILES from an AI model before the figure reaches a manuscript. Names
-resolve offline through the built-in Chinese dictionary or OPSIN, and in
-PubChem if you [turn that on](#naming).
+resolve offline through a built-in table or OPSIN, and in PubChem if you
+[turn that on](#naming).
 
 ## Formulas and equations
 
@@ -174,28 +174,22 @@ report.fixes[0].fixed_smiles  # 'C1CCCC1'
 chemglyph.parse_name("2-acetoxybenzoic acid")  # 'CC(=O)Oc1ccccc1C(=O)O'
 ```
 
-Systematic English names and some common ones resolve offline through OPSIN
-(`pip install 'chemglyph[opsin]'`, plus a Java runtime). Chinese names use
-the built-in dictionary, and the library API accepts a translator callable
-for names that are not in it:
+Common names resolve offline, in English and Chinese, from a built-in table of
+110,000 names for 30,000 compounds, compiled from
+[Wikidata](https://www.wikidata.org/) (CC0) and checked against the structures
+and OPSIN. Any other systematic English name is read by OPSIN
+(`pip install 'chemglyph[opsin]'`, plus a Java runtime).
 
 ```python
+found = chemglyph.resolve_name("(-)-menthol")
+found.smiles, found.origin  # the structure, and the record it came from
 chemglyph.parse_name("阿司匹林")  # 'CC(=O)Oc1ccccc1C(=O)O'
-chemglyph.parse_name("六甲基苯", translator=to_english)
+chemglyph.parse_name("4-乙基-3-硝基苯甲酸", translator=to_english)  # your own function
 ```
 
-OPSIN does not know most trivial names (geosmin, even aspirin) and reads
-"(-)-menthol" without its configuration. PubChem knows both, but asking it
-sends the name over the network, so it is off unless you turn it on, per call
-or with the environment variable `CHEMGLYPH_ONLINE=1` (also for the MCP
-server):
-
-```python
-found = chemglyph.resolve_name("(-)-menthol", online=True)
-found.smiles, found.origin  # the structure, and the PubChem record it came from
-chemglyph.render_molecule(smiles, name="(-)-menthol", online=True)  # checks against it
-```
-
+For names that neither knows, PubChem can be asked. That sends the name over
+the network, so it is off unless you turn it on, per call (`online=True`) or
+with the environment variable `CHEMGLYPH_ONLINE=1` (also for the MCP server).
 Only the name is sent, never a structure. PubChem gathers names from many
 depositors and some are wrong, so the record is always reported; when a name
 belongs to several compounds you get the list, not a guess.
@@ -279,16 +273,8 @@ on every commit.
   places). Passing a molfile with your own coordinates avoids them. The
   list is in `tests/test_corpus.py`.
 - Full automatic Chinese name-to-structure parsing is not implemented;
-  Chinese names resolve through a small built-in dictionary plus an optional
-  translator hook. English names resolve through OPSIN.
-
-## Roadmap
-
-Work proceeds in phases, and each phase ships as a minor version once its
-exit criteria pass. The plan, the standards ChemGlyph follows, and the
-quality gates are in [docs/SPEC.md](docs/SPEC.md); release notes are in
-[CHANGELOG.md](CHANGELOG.md).
-
+  Common English and Chinese names resolve through a built-in table, other
+  systematic English names through OPSIN.
 - 0.1.3: fixes and release hygiene.
 - 0.2 (released): molecules done right. One fixed physical scale for every
   drawing, style profiles measured against published standards (ACS

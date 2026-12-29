@@ -82,7 +82,7 @@ def test_macrocycle_name_check_ignores_layout_geometry() -> None:
 
 
 def test_name_that_cannot_be_resolved_is_reported_not_raised() -> None:
-    result = chemglyph.render_molecule("CCO", style="acs1996", name="六甲基苯")
+    result = chemglyph.render_molecule("CCO", style="acs1996", name="某未知化合物")
     assert result.report["name_check"]["status"] == "unchecked"
     assert any("could not be checked" in warning for warning in result.warnings)
 

@@ -1,0 +1,228 @@
+# Common names that Wikidata lists without a usable structure or under several
+# compounds, with the PubChem record (US government data) and SMILES. These
+# override the names from Wikidata in scripts/make_name_table.py.
+CID5793	OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O	glucose	葡萄糖
+CID5793	OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@@H]1O	d-glucose	d-葡萄糖
+CID2723872	OCC1(O)OC[C@@H](O)[C@@H](O)[C@@H]1O	fructose	果糖
+CID6036	OC[C@H]1OC(O)[C@H](O)[C@@H](O)[C@H]1O	galactose	半乳糖
+CID18950	OC[C@H]1OC(O)[C@@H](O)[C@@H](O)[C@@H]1O	mannose	甘露糖
+CID10975657	OC1OC[C@@H](O)[C@@H](O)[C@H]1O	ribose	核糖
+CID135191	OC1OC[C@@H](O)[C@H](O)[C@H]1O	xylose	木糖
+CID6134	OC[C@H]1O[C@@H](O[C@H]2[C@H](O)[C@@H](O)[C@H](O)O[C@@H]2CO)[C@H](O)[C@@H](O)[C@H]1O	lactose	乳糖
+CID439186	OC[C@H]1O[C@H](O[C@H]2[C@H](O)[C@@H](O)C(O)O[C@@H]2CO)[C@H](O)[C@@H](O)[C@@H]1O	maltose	麦芽糖
+CID22311	C=C(C)C1CC=C(C)CC1	limonene	柠檬烯	苧烯
+CID440917	C=C(C)[C@H]1CC=C(C)CC1	(r)-limonene
+CID439250	C=C(C)[C@@H]1CC=C(C)CC1	(s)-limonene
+CID440917	C=C(C)[C@H]1CC=C(C)CC1	(+)-limonene
+CID439250	C=C(C)[C@@H]1CC=C(C)CC1	(-)-limonene
+CID440917	C=C(C)[C@H]1CC=C(C)CC1	d-limonene
+CID439250	C=C(C)[C@@H]1CC=C(C)CC1	l-limonene
+CID16666	CC(C)[C@@H]1CC[C@@H](C)C[C@H]1O	(-)-menthol	左旋薄荷醇	l-薄荷醇
+CID165675	CC(C)[C@H]1CC[C@H](C)C[C@@H]1O	(+)-menthol
+CID16666	CC(C)[C@@H]1CC[C@@H](C)C[C@H]1O	l-menthol
+CID165675	CC(C)[C@H]1CC[C@H](C)C[C@@H]1O	d-menthol
+CID1254	CC1CCC(C(C)C)C(O)C1	menthol	薄荷醇	薄荷脑
+CID26447	CC(C)[C@@H]1CC[C@@H](C)CC1=O	menthone	薄荷酮
+CID6432469	CC(C)[C@@H]1CC[C@H](C)CC1=O	isomenthone	异薄荷酮
+CID7439	C=C(C)C1CC=C(C)C(=O)C1	carvone	香芹酮
+CID439570	C=C(C)[C@@H]1CC=C(C)C(=O)C1	(r)-carvone
+CID16724	C=C(C)[C@H]1CC=C(C)C(=O)C1	(s)-carvone
+CID439570	C=C(C)[C@@H]1CC=C(C)C(=O)C1	(-)-carvone
+CID16724	C=C(C)[C@H]1CC=C(C)C(=O)C1	(+)-carvone
+CID2537	CC12CCC(CC1=O)C2(C)C	camphor	樟脑
+CID159055	CC1(C)[C@@H]2CC[C@@]1(C)C(=O)C2	(+)-camphor
+CID444294	CC1(C)[C@H]2CC[C@]1(C)C(=O)C2	(-)-camphor
+CID64685	CC1(C)C2CCC1(C)C(O)C2	borneol	龙脑	冰片
+CID1201518	CC1(C)[C@H]2CC[C@]1(C)[C@H](O)C2	(-)-borneol
+CID6552009	CC1(C)[C@@H]2CC[C@@]1(C)[C@@H](O)C2	(+)-borneol
+CID6321405	CC1(C)[C@@H]2CC[C@@]1(C)[C@H](O)C2	isoborneol	异龙脑
+CID6654	CC1=CCC2CC1C2(C)C	alpha-pinene	α-蒎烯
+CID14896	C=C1CCC2CC1C2(C)C	beta-pinene	β-蒎烯
+CID82227	CC1=CC[C@@H]2C[C@H]1C2(C)C	(+)-alpha-pinene
+CID440968	CC1=CC[C@H]2C[C@@H]1C2(C)C	(-)-alpha-pinene
+CID440967	C=C1CC[C@H]2C[C@@H]1C2(C)C	(-)-beta-pinene
+CID31253	C=CC(=C)CCC=C(C)C	myrcene	月桂烯
+CID6434062	C=C/C(C)=C/C=C/C(C)C	ocimene	罗勒烯
+CID17100	CC1=CCC(C(C)(C)O)CC1	alpha-terpineol	α-松油醇
+CID11230	CC1=CCC(O)(C(C)C)CC1	terpinen-4-ol	松油烯-4-醇
+CID2758	CC12CCC(CC1)C(C)(C)O2	eucalyptol	桉叶油醇	桉树脑
+CID443158	C=C[C@](C)(O)CCC=C(C)C	(r)-linalool
+CID67179	C=C[C@@](C)(O)CCC=C(C)C	(s)-linalool
+CID443158	C=C[C@](C)(O)CCC=C(C)C	(-)-linalool
+CID67179	C=C[C@@](C)(O)CCC=C(C)C	(+)-linalool
+CID8294	C=CC(C)(CCC=C(C)C)OC(C)=O	linalyl acetate	乙酸芳樟酯
+CID637566	CC(C)=CCC/C(C)=C/CO	geraniol	香叶醇
+CID643820	CC(C)=CCC/C(C)=C\CO	nerol	橙花醇
+CID8842	CC(C)=CCCC(C)CCO	citronellol	香茅醇
+CID101977	CC(C)=CCC[C@@H](C)CCO	(r)-citronellol
+CID7793	CC(C)=CCC[C@H](C)CCO	(s)-citronellol
+CID7793	CC(C)=CCC[C@H](C)CCO	(-)-citronellol
+CID101977	CC(C)=CCC[C@@H](C)CCO	(+)-citronellol
+CID7794	CC(C)=CCCC(C)CC=O	citronellal	香茅醛
+CID638011	CC(C)=CCC/C(C)=C/C=O	citral	柠檬醛
+CID1549026	CC(=O)OC/C=C(\C)CCC=C(C)C	geranyl acetate	乙酸香叶酯
+CID7888	CC(CC=O)CCCC(C)(C)O	hydroxycitronellal	羟基香茅醛
+CID5284507	C=CC(C)(O)CC/C=C(\C)CCC=C(C)C	nerolidol	橙花叔醇
+CID445070	CC(C)=CCC/C(C)=C/CC/C(C)=C/CO	farnesol	金合欢醇	法尼醇
+CID1549992	CC(C)=CCC[C@@](C)(O)[C@H]1CC=C(C)CC1	bisabolol	红没药醇
+CID442343	CC(C)=CCC[C@](C)(O)[C@@H]1CC=C(C)CC1	(-)-alpha-bisabolol
+CID11085337	C/C(=C/CC[C@]1(C)C2C[C@@H]3[C@H](C2)C31C)CO	alpha-santalol
+CID6857681	C=C1[C@@H]2CC[C@@H](C2)[C@@]1(C)CC/C=C(/C)CO	beta-santalol
+CID10955174	C[C@H]1CC[C@@]2(O)C(C)(C)[C@@H]3CC[C@@]2(C)[C@H]1C3	patchouli alcohol	广藿香醇
+CID1268142	C=C(C)[C@@H]1CCC2=CC(=O)C[C@@H](C)[C@]2(C)C1	nootkatone	诺卡酮	圆柚酮
+CID9855795	C=C(C)[C@@H]1CCC2=CCC[C@@H](C)[C@]2(C)C1	valencene	瓦伦烯
+CID5281515	C=C1CC/C=C(\C)CC[C@@H]2[C@@H]1CC2(C)C	caryophyllene	石竹烯
+CID65575	C[C@@H]1CC[C@H]2C(C)(C)[C@H]3C[C@@]12CC[C@@]3(C)O	cedrol	柏木醇	雪松醇
+CID101549	CC1=CC(O)CC(C)C2CC(=C(C)C)CC12	vetiverol
+CID7160826	C[C@@H]1CCCCCCCCCCCCC(=O)C1	muscone	麝香酮
+CID5315941	O=C1CCCCCCC/C=C\CCCCCCC1	civetone	灵猫酮
+CID5365703	O=C1CCCCC/C=C\CCCCCCCCO1	ambrettolide	黄葵内酯
+CID61014	O=C1CCCCCCCCCCCC(=O)OCCO1	ethylene brassylate	麝香t
+CID9856149	O=C1CCCCCCCCC/C=C/CCCO1	habanolide
+CID235414	O=C1CCCCCCCCCCCCCCO1	exaltolide
+CID91497	CC1COCc2cc3c(cc21)C(C)(C)C(C)C3(C)C	galaxolide	佳乐麝香
+CID89440	CC(=O)c1cc2c(cc1C)C(C)(C)C(C)CC2(C)C	tonalide	吐纳麝香
+CID6669	CC(=O)c1c(C)c([N+](=O)[O-])c(C(C)(C)C)c([N+](=O)[O-])c1C	musk ketone	酮麝香
+CID62329	Cc1c([N+](=O)[O-])c(C)c([N+](=O)[O-])c(C(C)(C)C)c1[N+](=O)[O-]	musk xylene	二甲苯麝香
+CID16063567	CCC(=O)OCC(C)(C)OC(C)C1CCCC(C)(C)C1	helvetolide
+CID10857465	CC1(C)CCC[C@]2(C)[C@H]3CCO[C@]3(C)CC[C@@H]12	ambroxide	降龙涎香醚
+CID10857465	CC1(C)CCC[C@]2(C)[C@H]3CCO[C@]3(C)CC[C@@H]12	ambroxan	降龙涎醚
+CID1808124	CC(=O)[C@@]1(C)CC2=C(CCCC2(C)C)C[C@@H]1C	iso e super	龙涎酮
+CID116699	CCCC(O)CCC1C(C)CCCC1(C)C	timberol
+CID103212	CC1=CCC(CCC(C)C(C)O)C1(C)C	sandalore
+CID6438196	CC/C(=C\CC1CC=C(C)C1(C)C)CO	bacdanol
+CID6437266	CC1=CCC(/C=C\C(C)C(C)O)C1(C)C	ebanol
+CID102861	CCCCCC1C(=O)CCC1CC(=O)OC	hedione	二氢茉莉酮酸甲酯
+CID5281929	CC/C=C\C[C@H]1C(=O)CC[C@@H]1CC(=O)OC	methyl jasmonate	茉莉酮酸甲酯
+CID1549018	CC/C=C\CC1=C(C)CCC1=O	cis-jasmone	顺式茉莉酮
+CID1549018	CC/C=C\CC1=C(C)CCC1=O	jasmone	茉莉酮
+CID5282108	CC(=O)/C=C/C1C(C)=CCCC1(C)C	alpha-ionone	α-紫罗兰酮
+CID638014	CC(=O)/C=C/C1=C(C)CCCC1(C)C	beta-ionone	β-紫罗兰酮
+CID5374527	C/C=C/C(=O)C1=C(C)CCCC1(C)C	damascone
+CID520506	C=CCC(=O)C1C(C)=CCCC1(C)C	alpha-damascone	α-突厥酮
+CID32052	CC=CC(=O)C1=C(C)CCCC1(C)C	beta-damascone	β-突厥酮
+CID5366074	C/C=C/C(=O)C1=C(C)C=CCC1(C)C	beta-damascenone	β-突厥烯酮	大马士革酮
+CID228987	CC(C=O)Cc1ccc(C(C)(C)C)cc1	lilial	铃兰醛
+CID91604	CC(C)(O)CCCC1=CCC(C=O)CC1	lyral	新铃兰醛
+CID64832	CC(C)(C)c1ccc(CCC=O)cc1	bourgeonal
+CID517827	CC(C=O)Cc1ccc(C(C)C)cc1	cyclamen aldehyde	仙客来醛
+CID86209	CC(C)c1cccc(C(C)CC=O)c1	florhydral
+CID64805	CC(C=O)Cc1ccc2c(c1)OCO2	helional	新洋茉莉醛
+CID120101	Cc1ccc2c(c1)OCC(=O)CO2	calone	西瓜酮
+CID8438	O=Cc1ccc2c(c1)OCO2	piperonal	胡椒醛	洋茉莉醛
+CID8438	O=Cc1ccc2c(c1)OCO2	heliotropin
+CID1183	COc1cc(C=O)ccc1O	vanillin	香兰素
+CID8467	CCOc1cc(C=O)ccc1O	ethyl vanillin	乙基香兰素
+CID12127	COc1ccc(C=O)cc1O	isovanillin	异香兰素
+CID323	O=c1ccc2ccccc2o1	coumarin	香豆素
+CID8369	Cc1occc(=O)c1O	maltol	麦芽酚
+CID21059	CCc1occc(=O)c1O	ethyl maltol	乙基麦芽酚
+CID19309	CC1=C(O)C(=O)C(C)O1	furaneol
+CID3314	C=CCc1ccc(O)c(OC)c1	eugenol	丁香酚
+CID853433	C/C=C/c1ccc(O)c(OC)c1	isoeugenol	异丁香酚
+CID7127	C=CCc1ccc(OC)c(OC)c1	methyl eugenol	甲基丁香酚
+CID637563	C/C=C/c1ccc(OC)cc1	anethole	茴香脑
+CID31244	COc1ccc(C=O)cc1	anisaldehyde	茴香醛
+CID8815	C=CCc1ccc(OC)cc1	estragole	草蒿脑
+CID637511	O=C/C=C/c1ccccc1	cinnamaldehyde	肉桂醛
+CID5315892	OC/C=C/c1ccccc1	cinnamyl alcohol	肉桂醇
+CID6054	OCCc1ccccc1	phenethyl alcohol	苯乙醇
+CID8785	CC(=O)OCc1ccccc1	benzyl acetate	乙酸苄酯
+CID2345	O=C(OCc1ccccc1)c1ccccc1	benzyl benzoate	苯甲酸苄酯
+CID8363	O=C(OCc1ccccc1)c1ccccc1O	benzyl salicylate	水杨酸苄酯
+CID4133	COC(=O)c1ccccc1O	methyl salicylate	水杨酸甲酯
+CID8635	COC(=O)c1ccccc1N	methyl anthranilate	邻氨基苯甲酸甲酯
+CID798	c1ccc2[nH]ccc2c1	indole	吲哚
+CID6736	Cc1c[nH]c2ccccc12	skatole	粪臭素
+CID27866	CC(C)=CC1CC(C)CCO1	rose oxide	玫瑰醚
+CID62334	CC(=O)OC1CCCCC1C(C)(C)C	verdox
+CID106729	C=CCOC(=O)COCCC(C)C	allyl amyl glycolate
+CID93375	CC1=CC(C)C(C=O)CC1	triplal	女贞醛
+CID29096	C=CC(C)CCCC(C)(C)O	dihydromyrcenol	二氢月桂烯醇
+CID6548	CCC(C)(O)CCCC(C)C	tetrahydrolinalool	四氢芳樟醇
+CID12813	CCCCCCC1CCC(=O)O1	gamma-decalactone	γ-癸内酯
+CID12810	CCCCCC1CCCC(=O)O1	delta-decalactone	δ-癸内酯
+CID7714	CCCCCCCC1CCC(=O)O1	gamma-undecalactone	γ-十一内酯	桃醛
+CID7710	CCCCCC1CCC(=O)O1	gamma-nonalactone	γ-壬内酯	椰子醛
+CID92292	CC1C(C)(C)C2=C(C(=O)CCC2)C1(C)C	cashmeran	开司米酮
+CID5429	Cn1cnc2c1c(=O)[nH]c(=O)n2C	theobromine	可可碱
+CID4943	CC(C)c1cccc(C(C)C)c1O	propofol	丙泊酚
+CID89594	CN1CCC[C@H]1c1cccnc1	nicotine	尼古丁	烟碱
+CID89594	CN1CCC[C@H]1c1cccnc1	(-)-nicotine
+CID9294	CN[C@@H](C)[C@H](O)c1ccccc1	ephedrine	麻黄碱
+CID9294	CN[C@@H](C)[C@H](O)c1ccccc1	(-)-ephedrine
+CID6167	COc1cc2c(c(OC)c1OC)-c1ccc(OC)c(=O)cc1[C@@H](NC(C)=O)CC2	colchicine	秋水仙碱
+CID5819	N[C@@H](Cc1cc(I)c(Oc2cc(I)c(O)c(I)c2)c(I)c1)C(=O)O	thyroxine	甲状腺素
+CID5819	N[C@@H](Cc1cc(I)c(Oc2cc(I)c(O)c(I)c2)c(I)c1)C(=O)O	levothyroxine	左甲状腺素
+CID6322	NC(N)=NCCC[C@H](N)C(=O)O	arginine	精氨酸
+CID6322	NC(N)=NCCC[C@H](N)C(=O)O	l-arginine
+CID6613	CC(C)(CO)[C@@H](O)C(=O)NCCC(=O)O	pantothenic acid	泛酸
+CID31236	OCCOc1ccccc1	phenoxyethanol	苯氧乙醇
+CID2707	OC(O)C(Cl)(Cl)Cl	chloral hydrate	水合氯醛
+CID588	CN1CC(=O)N=C1N	creatinine	肌酐
+CID16211214	O.O.O.O.O.O.O.O.O.O.[Na+].[Na+].[O-]B1OB2OB([O-])OB(O1)O2	borax	硼砂
+CID5702198	N.N.[Cl][Pt][Cl]	cisplatin	顺铂
+CID9887053	O=C(O)C(=O)O.[NH-][C@@H]1CCCC[C@H]1[NH-].[Pt+2]	oxaliplatin	奥沙利铂
+CID11174599	NC1=N[C@H](O)[C@H]2[C@H]3O[C@]4(O)O[C@@H]([C@@H](O)[C@@]2(N1)[C@@H]4O)[C@]3(O)CO	tetrodotoxin	河豚毒素
+CID14888	[As+3].[As+3].[O-2].[O-2].[O-2]	arsenic trioxide	三氧化二砷
+CID2724049	[CH3-].[Li+]	methyllithium	甲基锂
+CID66852	[Br-].[Mg+2].[c-]1ccccc1	phenylmagnesium bromide	苯基溴化镁
+CID4284	CCN(CC)C(=O)c1cccc(C)c1	deet	避蚊胺
+CID33624	CC(C)(C)NC[C@H](O)COc1nsnc1N1CCOCC1	timolol
+CID38853	C[C@](N)(Cc1ccc(O)c(O)c1)C(=O)O	methyldopa	甲基多巴
+CID26757	C#CCN(C)[C@H](C)Cc1ccccc1	selegiline	司来吉兰
+CID439213	N[C@H]1C(O)O[C@H](CO)[C@@H](O)[C@@H]1O	glucosamine	氨基葡萄糖
+CID670	O=C(CO)CO	dihydroxyacetone	二羟基丙酮
+CID439503	OCc1ccccc1O[C@@H]1O[C@H](CO)[C@@H](O)[C@H](O)[C@H]1O	salicin	水杨苷
+CID5282253	C/C(=C/C=C/[C@@H](C)C(=O)O)[C@H]1CN[C@H](C(=O)O)[C@H]1CC(=O)O	domoic acid	软骨藻酸
+CID5904	CC1(C)S[C@@H]2[C@H](NC(=O)Cc3ccccc3)C(=O)N2[C@H]1C(=O)O	penicillin g	青霉素g
+CID6869	CC1(C)S[C@@H]2[C@H](NC(=O)COc3ccccc3)C(=O)N2[C@H]1C(=O)O	penicillin v
+CID33613	CC1(C)S[C@@H]2[C@H](NC(=O)[C@H](N)c3ccc(O)cc3)C(=O)N2[C@H]1C(=O)O	amoxicillin	阿莫西林
+CID6249	CC1(C)S[C@@H]2[C@H](NC(=O)[C@H](N)c3ccccc3)C(=O)N2[C@H]1C(=O)O	ampicillin	氨苄西林
+CID54670067	O=C1O[C@H]([C@@H](O)CO)C(O)=C1O	ascorbic acid	抗坏血酸
+CID54670067	O=C1O[C@H]([C@@H](O)CO)C(O)=C1O	vitamin c	维生素c
+CID5997	CC(C)CCC[C@@H](C)[C@H]1CC[C@H]2[C@@H]3CC=C4C[C@@H](O)CC[C@]4(C)[C@H]3CC[C@]12C	cholesterol	胆固醇
+CID612	CC(O)C(=O)O	lactic acid	乳酸
+CID107689	C[C@H](O)C(=O)O	l-lactic acid
+CID61503	C[C@@H](O)C(=O)O	d-lactic acid
+CID444305	O=C(O)[C@H](O)[C@@H](O)C(=O)O	tartaric acid	酒石酸
+CID444305	O=C(O)[C@H](O)[C@@H](O)C(=O)O	l-tartaric acid
+CID439655	O=C(O)[C@@H](O)[C@H](O)C(=O)O	d-tartaric acid
+CID525	O=C(O)CC(O)C(=O)O	malic acid	苹果酸
+CID5950	C[C@H](N)C(=O)O	alanine	丙氨酸
+CID5950	C[C@H](N)C(=O)O	l-alanine
+CID71080	C[C@@H](N)C(=O)O	d-alanine
+CID750	NCC(=O)O	glycine	甘氨酸
+CID5951	N[C@@H](CO)C(=O)O	serine	丝氨酸
+CID5951	N[C@@H](CO)C(=O)O	l-serine
+CID145742	O=C(O)[C@@H]1CCCN1	proline	脯氨酸
+CID145742	O=C(O)[C@@H]1CCCN1	l-proline
+CID8988	O=C(O)[C@H]1CCCN1	d-proline
+CID5862	N[C@@H](CS)C(=O)O	cysteine	半胱氨酸
+CID5862	N[C@@H](CS)C(=O)O	l-cysteine
+CID6305	N[C@@H](Cc1c[nH]c2ccccc12)C(=O)O	tryptophan	色氨酸
+CID6057	N[C@@H](Cc1ccc(O)cc1)C(=O)O	tyrosine	酪氨酸
+CID6140	N[C@@H](Cc1ccccc1)C(=O)O	phenylalanine	苯丙氨酸
+CID634876	c1ccc(P(c2ccccc2)c2ccc3ccccc3c2-c2c(P(c3ccccc3)c3ccccc3)ccc3ccccc23)cc1	binap
+CID11762	Oc1ccc2ccccc2c1-c1c(O)ccc2ccccc12	binol	联萘酚
+CID81184	C1CCC2=NCCCN2CC1	dbu
+CID10868	C(=NC1CCCCC1)=NC1CCCCC1	dcc
+CID5462977	CCOC(=O)/N=N/C(=O)OCC	dead
+CID6049	O=C(O)CN(CCN(CC(=O)O)CC(=O)O)CC(=O)O	edta
+CID8028	C1CCOC1	thf	四氢呋喃
+CID6569	CCC(C)=O	mek
+CID67184	O=C1CCC(=O)N1Br	nbs	n-溴代琥珀酰亚胺
+CID31398	O=C1CCC(=O)N1Cl	ncs	n-氯代琥珀酰亚胺
+CID120273	O=C1CCC(=O)N1I	nis
+CID70297	O=C(OO)c1cccc(Cl)c1	mcpba	间氯过氧苯甲酸
+CID6775	N#CC1=C(C#N)C(=O)C(Cl)=C(Cl)C1=O	ddq
+CID14284	CN(C)c1ccncc1	dmap
+CID2724126	CC1(C)CCCC(C)(C)N1[O]	tempo
+CID6547	CC(C)(C#N)N=NC(C)(C)C#N	aibn
+CID6409673	CN(C)C(n1n[n+]([O-])c2ncccc21)=[N+](C)C.F[P-](F)(F)(F)(F)F	hatu
+CID2724141	CCCC[N+](CCCC)(CCCC)CCCC.[F-]	tbaf
+CID6422	O=C(O)C(F)(F)F	tfa	三氟乙酸
+CID31404	Cc1cc(C(C)(C)C)c(O)c(C(C)(C)C)c1	bht
+# PubChem has these as all-trans or not at all; the structures are the natural all-cis acids.
+Q409990	CC/C=C\C/C=C\C/C=C\C/C=C\C/C=C\CCCC(=O)O	eicosapentaenoic acid	二十碳五烯酸
+Q423345	CC/C=C\C/C=C\C/C=C\C/C=C\C/C=C\C/C=C\CCC(=O)O	docosahexaenoic acid	二十二碳六烯酸

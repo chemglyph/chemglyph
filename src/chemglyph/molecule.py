@@ -548,7 +548,7 @@ def _check_name(mol: Chem.Mol, name: str, online: bool | None = None) -> dict[st
         }
     result = _compare_with_name(mol, name, found.smiles)
     result["source"] = found.source
-    if found.source == "pubchem":
+    if found.source in ("pubchem", "table"):
         result["detail"] += f"; the name was looked up in {found.origin}"
     return result
 
