@@ -30,16 +30,29 @@ to the data.
 
 ## Deployment on Fly.io
 
-`fly.toml` describes one small machine (1 GB) that sleeps when idle, which
-bounds the monthly cost. To set it up once:
+The public server is https://chemglyph.fly.dev (connector address
+`https://chemglyph.fly.dev/mcp`). `fly.toml` describes one small machine
+(1 GB, region iad) that sleeps when idle, which bounds the monthly cost.
 
-1. Create a Fly.io account with a payment method.
-2. In its dashboard, open Tokens under Organization and create an
-   organization token.
-3. In the GitHub repository, open Settings, Secrets and variables, Actions,
-   and add the token as the repository secret `FLY_API_TOKEN`.
+With flyctl logged in, from the repository root:
 
-Then run the Deploy workflow from the Actions tab for each new version.
+```bash
+fly deploy --ha=false
+```
+
+Where Fly's remote builder cannot be reached, build and push the image
+instead:
+
+```bash
+docker build -t registry.fly.io/chemglyph:VERSION .
+fly auth docker
+docker push registry.fly.io/chemglyph:VERSION
+fly deploy --image registry.fly.io/chemglyph:VERSION --ha=false
+```
+
+The Deploy workflow in the Actions tab does the same without a terminal. It
+needs an organization token from the Fly.io dashboard, stored as the
+repository secret `FLY_API_TOKEN`.
 
 ## Listing in Claude's connector directory
 

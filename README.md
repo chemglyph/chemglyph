@@ -202,6 +202,12 @@ belongs to several compounds you get the list, not a guess.
 
 ## MCP server
 
+**In the browser, nothing to install.** In Claude, open Settings, then
+Connectors, add a custom connector, and enter
+`https://chemglyph.fly.dev/mcp`. There is no account, and nothing you submit
+is stored ([privacy](https://chemglyph.fly.dev/privacy)). For unpublished
+structures, use one of the local versions below.
+
 **Claude Desktop, one click.** Download
 `chemglyph.mcpb` from the
 [releases page](https://github.com/chemglyph/chemglyph/releases) and open it.

@@ -1,6 +1,6 @@
 # Deployment of the public server on Fly.io. See docs/hosting.md.
 app = "chemglyph"
-primary_region = "ewr"
+primary_region = "iad"
 
 [env]
   CHEMGLYPH_PUBLIC_URL = "https://chemglyph.fly.dev"
