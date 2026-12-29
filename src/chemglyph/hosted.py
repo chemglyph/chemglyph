@@ -80,10 +80,7 @@ _LOCAL_TEXT = [
         r"started the server with CHEMGLYPH_ONLINE=1\. "
     ),
 ]
-_LINKS = (
-    " The result has download links (PNG, SVG, PDF, and CDXML for ChemDraw where it "
-    "applies); give the user the ones they need."
-)
+_LINKS = " The result has download links (PNG, SVG, PDF, and CDXML for ChemDraw where it applies)."
 
 
 # --- run in the workers ---------------------------------------------------------

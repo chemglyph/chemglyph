@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -16,6 +17,8 @@ from typing import Any
 import anyio
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
+
+from chemglyph import mcp_server
 
 _SAVE_DIR = Path(tempfile.mkdtemp(prefix="chemglyph-mcp-test-"))
 
@@ -63,9 +66,18 @@ def test_server_exposes_four_tools() -> None:
     }
 
 
+def test_descriptions_say_what_tools_do_not_how_to_behave() -> None:
+    """Claude's connector directory rejects instructions to the model."""
+    tools = anyio.run(mcp_server.server.list_tools)
+    names = {tool.name for tool in tools}
+    for tool in tools:
+        text = tool.description or ""
+        assert not re.search(r"tell the user|give the user|from memory|\byou (know|must)\b", text)
+        assert not any(name in text for name in names)
+
+
 def test_validate_tool_description_example_is_true() -> None:
     """The example in the tool description must describe real behavior."""
-    import re
 
     from chemglyph import validate_structure
 

@@ -62,10 +62,9 @@ _READS = ToolAnnotations(read_only_hint=True, destructive_hint=False)
         "Set save to false to skip the file. "
         "Styles: 'screen' (default, coloured heteroatoms), 'acs1996' (journal "
         "figures at the ACS Document 1996 sizes, black), 'textbook' (heavier "
-        "lines, larger labels); every style draws at a fixed scale. Pass the "
-        "compound's name in 'name' when you know it: the structure is checked "
-        "against it and a mismatch is reported, which catches a wrong "
-        "SMILES before the user sees the figure. Set abbreviate to true to draw "
+        "lines, larger labels); every style draws at a fixed scale. "
+        "'name' (recommended) is the compound's name: the structure is checked "
+        "against it, and a mismatch is reported. Set abbreviate to true to draw "
         "protecting groups as labels (Boc, Ts, TBS, OAc), or to a list such as "
         '["Ph", "t-Bu", "CO2Me"]; the embedded structure keeps every atom. '
         "Set number (e.g. '12a') to put a bold compound number under the structure."
@@ -150,8 +149,8 @@ def render_molecule_tool(
     annotations=_WRITES,
     description=(
         "Typeset a chemical formula or equation written as text and check that it "
-        "balances. Use this for formulas and equations (H2SO4, 2H2 + O2 -> 2H2O), and "
-        "render_reaction for schemes with drawn structures. Notation: SO4^2- or Na+ "
+        "balances. Use this for formulas and equations (H2SO4, 2H2 + O2 -> 2H2O); it "
+        "does not draw structures. Notation: SO4^2- or Na+ "
         "for charges, CuSO4.5H2O for hydrates, (aq) (s) (l) (g) for states, ' v' and "
         "' ^' after a formula for precipitate and gas, ^{14}_{6}C for nuclides. "
         "Arrows: ->, <=>, <->, or = as in Chinese textbooks, each with optional "
@@ -224,7 +223,7 @@ def render_equation_tool(
         '"conditions": {"above": "H2SO4 (cat.)", "below": "rt, 15 min"}, "yield": "89%"}], '
         '"style": "acs1996"}. Set "abbreviate": true for protecting groups (Boc, TBS). '
         "Returns checks for every structure and, per step, the atoms that are on one side "
-        "only: compare them with the reagents and byproducts you know. Set fmt to 'cdxml' "
+        "only, such as those of a byproduct that is not drawn. Set fmt to 'cdxml' "
         "to also save a file that ChemDraw opens for editing. The PNG is saved to "
         "Downloads/chemglyph unless save is false."
     ),
@@ -294,14 +293,13 @@ def validate_structure_tool(structure: str) -> list[TextContent]:
     annotations=_READS,
     description=(
         "Convert a chemical name into canonical SMILES. Use this when the user "
-        "gives a name like 'caffeine' or '阿司匹林' and you need SMILES: it is "
-        "safer than writing the SMILES from memory. Common English and Chinese "
-        "names resolve offline from a built-in table of 110,000 names; for a "
-        "Chinese name that is not in it, try the English name. Other systematic "
+        "gives a name like 'caffeine' or '阿司匹林' and SMILES is needed. "
+        "Common English and Chinese names resolve offline from a built-in table "
+        "of 110,000 names. Other systematic "
         "English names need the chemglyph[opsin] extra and a Java runtime. "
         "Names found in neither are looked up in PubChem only when the user "
         "started the server with CHEMGLYPH_ONLINE=1. "
-        "The answer names its source: tell the user where the structure came from."
+        "The answer names the record that the structure came from."
     ),
     structured_output=False,
 )
