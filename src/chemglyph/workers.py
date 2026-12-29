@@ -14,6 +14,10 @@ from typing import Any
 import anyio
 import anyio.to_thread
 
+# Seconds a new child may take to start and import RDKit. This is not part
+# of the time a drawing may take.
+START_TIMEOUT = 60.0
+
 
 class WorkerError(Exception):
     """A drawing did not finish; the message is meant for the user."""
@@ -29,6 +33,7 @@ def _serve(connection, setup: Callable[[], None] | None, memory_mb: int) -> None
         pass  # not available on this system; the time limit still holds
     if setup is not None:
         setup()
+    connection.send("ready")
     while True:
         try:
             function, arguments = connection.recv()
@@ -56,6 +61,7 @@ class _Worker:
         )
         self.process.start()
         child.close()
+        self.ready = False
 
     def stop(self) -> None:
         self.process.kill()
@@ -64,6 +70,11 @@ class _Worker:
 
     def call(self, function: Callable, arguments: tuple, timeout: float) -> Any:
         try:
+            if not self.ready:
+                if not self.connection.poll(START_TIMEOUT):
+                    raise WorkerError("the drawing could not be started")
+                self.connection.recv()
+                self.ready = True
             self.connection.send((function, arguments))
             if not self.connection.poll(timeout):
                 raise WorkerError(f"the drawing took longer than {timeout:g} seconds")

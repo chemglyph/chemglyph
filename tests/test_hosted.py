@@ -217,8 +217,24 @@ def _die() -> None:
     os._exit(3)
 
 
+def _slow_setup() -> None:
+    time.sleep(2)
+
+
+def test_starting_a_worker_is_not_counted_as_drawing() -> None:
+    pool = WorkerPool(size=1, timeout=1.0, setup=_slow_setup)
+    try:
+        assert anyio.run(pool.run, _sleep, 0) == "done"
+    finally:
+        pool.close()
+
+
+def _load_this_module() -> None:
+    """As a setup, it makes the worker import what the calls below need."""
+
+
 def test_worker_that_hangs_or_dies_is_replaced() -> None:
-    pool = WorkerPool(size=1, timeout=1.0)
+    pool = WorkerPool(size=1, timeout=1.0, setup=_load_this_module)
     try:
 
         async def run() -> None:
