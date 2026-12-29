@@ -173,6 +173,14 @@ def test_pages(base: str) -> None:
     assert status == 200 and f"{base}/mcp".encode() in home
     status, _, privacy = _get(base + "/privacy")
     assert status == 200 and b"Nothing you submit is stored" in privacy
+    for icon, start in (
+        ("favicon.ico", b"\0\0\1\0"),
+        ("icon.png", b"\x89PNG"),
+        ("icon.svg", b"<svg"),
+    ):
+        status, _, data = _get(f"{base}/{icon}")
+        assert status == 200 and data.startswith(start)
+    assert _get(base + "/hosted.py")[0] == 404
 
 
 def test_nothing_is_stored_or_logged(base: str, folder) -> None:

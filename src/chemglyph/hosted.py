@@ -371,7 +371,21 @@ def build_server(pool: WorkerPool, base: str) -> MCPServer:
     async def privacy(request: Request) -> Response:
         return _page("privacy.html", base)
 
+    for name in ICONS:
+        server.custom_route(f"/{name}", methods=["GET"])(_icon)
+
     return server
+
+
+ICONS = {"favicon.ico": "image/x-icon", "icon.png": "image/png", "icon.svg": "image/svg+xml"}
+
+
+async def _icon(request: Request) -> Response:
+    name = request.url.path.lstrip("/")
+    data = (resources.files("chemglyph") / "pages" / name).read_bytes()
+    return Response(
+        data, media_type=ICONS[name], headers={"Cache-Control": "public, max-age=86400"}
+    )
 
 
 def _page(name: str, base: str) -> HTMLResponse:
