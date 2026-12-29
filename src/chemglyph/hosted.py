@@ -29,6 +29,7 @@ import zlib
 from collections import Counter
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from importlib import resources
+from socketserver import TCPServer
 from typing import Any
 
 import anyio
@@ -279,7 +280,14 @@ class Usage:
             def log_message(self, format: str, *args: Any) -> None:
                 pass
 
-        server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+        class Server(ThreadingHTTPServer):
+            def server_bind(self) -> None:
+                # HTTPServer also looks up its own host name here, which can
+                # take half a minute on macOS.
+                TCPServer.server_bind(self)
+                self.server_name, self.server_port = "localhost", port
+
+        server = Server(("0.0.0.0", port), Handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         return server
 
