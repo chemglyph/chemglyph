@@ -34,9 +34,10 @@ to the data.
 bounds the monthly cost. To set it up once:
 
 1. Create a Fly.io account with a payment method.
-2. Create an organization deploy token in the Fly.io dashboard (Tokens).
-3. In the GitHub repository, open Settings, Environments, create `fly`, and
-   add the token there as the secret `FLY_API_TOKEN`.
+2. In its dashboard, open Tokens under Organization and create an
+   organization token.
+3. In the GitHub repository, open Settings, Secrets and variables, Actions,
+   and add the token as the repository secret `FLY_API_TOKEN`.
 
 Then run the Deploy workflow from the Actions tab for each new version.
 
