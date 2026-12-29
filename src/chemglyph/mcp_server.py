@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import base64
 import os
+from collections.abc import Callable
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
@@ -25,6 +26,7 @@ from mcp.types import ImageContent, TextContent, ToolAnnotations
 from . import (
     __version__,
     render_equation,
+    render_mechanism,
     render_molecule,
     render_scheme,
     resolve_name,
@@ -233,18 +235,76 @@ def render_reaction_tool(
     spec: dict[str, Any], save: bool = True, fmt: str = "png"
 ) -> list[ImageContent | TextContent]:
     """MCP wrapper for :func:`chemglyph.render_scheme`."""
+
+    def describe(report: dict) -> list[str]:
+        lines = []
+        for number, step in enumerate(report["steps"], start=1):
+            lines.append(f"step {number}: {step['smiles']}")
+            for side in ("reactants", "products"):
+                if step[f"only_in_{side}"]:
+                    lines.append(f"  atoms only in the {side}: {step[f'only_in_{side}']}")
+        return lines
+
+    return _draw_spec(render_scheme, spec, save, fmt, describe)
+
+
+@server.tool(
+    name="render_mechanism",
+    title="Draw a reaction mechanism",
+    annotations=_WRITES,
+    description=(
+        "Draw a reaction mechanism with curved (electron-pushing) arrows, step by step, and "
+        "return it as a PNG the chat client can display. Each frame has 'species' (SMILES) "
+        "and 'arrows'. Arrows refer to atom-map numbers written in the SMILES: 'from' an atom "
+        "(its lone pair or unpaired electron) or a bond [a, b], 'to' an atom, or a bond [a, b] "
+        "that exists or forms. A hydrogen that moves is written out with a number, as in "
+        "[H:2][O:1]C. 'electrons': 1 draws a fishhook for radicals. Example (SN2): "
+        '{"frames": [{"species": ["[OH-:1]", "[CH3:2][Br:3]"], "arrows": [{"from": 1, "to": 2}, '
+        '{"from": [2, 3], "to": 3}]}, {"species": ["CO", "[Br-]"]}], "style": "acs1996"}. '
+        "The arrows are followed electron by electron and compared with the next frame: the "
+        "answer reports an atom with too many electrons and arrows that give something else "
+        "than what is drawn. Optional per frame: 'conditions' {'above', 'below'} and 'arrow' "
+        "('forward', 'equilibrium', 'resonance') for the arrow to the next frame, 'label' below "
+        "it, 'brackets', 'superscript' (e.g. '‡'). Set fmt to 'cdxml' to also save a file that "
+        "ChemDraw opens for editing. The PNG is saved to Downloads/chemglyph unless save is "
+        "false."
+    ),
+    structured_output=False,
+)
+def render_mechanism_tool(
+    spec: dict[str, Any], save: bool = True, fmt: str = "png"
+) -> list[ImageContent | TextContent]:
+    """MCP wrapper for :func:`chemglyph.render_mechanism`."""
+
+    def describe(report: dict) -> list[str]:
+        lines = []
+        for number, step in enumerate(report["steps"], start=1):
+            if step["status"] == "last" and not step["gives"]:
+                continue
+            line = f"frame {number}: arrows {step['status']}"
+            if step["status"] == "last":
+                line = f"frame {number}: the arrows give {' + '.join(step['gives'])}"
+            lines.append(line + (f" ({step['detail']})" if step["detail"] else ""))
+        return lines
+
+    return _draw_spec(render_mechanism, spec, save, fmt, describe)
+
+
+def _draw_spec(
+    render: Callable[..., Any],
+    spec: dict[str, Any],
+    save: bool,
+    fmt: str,
+    describe: Callable[[dict], list[str]],
+) -> list[ImageContent | TextContent]:
+    """The answer of a tool that draws a scheme or mechanism from a spec."""
     raster = not os.environ.get("CHEMGLYPH_MCP_DISABLE_RASTER")
     try:
-        result = render_scheme(spec, "png" if raster else "svg")
-        editable = render_scheme(spec, "cdxml") if fmt.strip().lower() == "cdxml" else None
+        result = render(spec, "png" if raster else "svg")
+        editable = render(spec, "cdxml") if fmt.strip().lower() == "cdxml" else None
     except ChemGlyphError as exc:
         return [_error(str(exc))]
-    lines = [f"verified: {result.report['verified']}"]
-    for number, step in enumerate(result.report["steps"], start=1):
-        lines.append(f"step {number}: {step['smiles']}")
-        for side in ("reactants", "products"):
-            if step[f"only_in_{side}"]:
-                lines.append(f"  atoms only in the {side}: {step[f'only_in_{side}']}")
+    lines = [f"verified: {result.report['verified']}", *describe(result.report)]
     lines.append(f"warnings: {result.warnings}")
     if not raster:
         lines.append(f"PNG output is turned off. SVG source:\n{result.data}")

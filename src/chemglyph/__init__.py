@@ -2,6 +2,7 @@
 
 from .equation import EquationResult, render_equation
 from .formula import check_equation, parse_equation, parse_formula
+from .mechanism import render_mechanism
 from .metadata import read_structure
 from .molecule import RenderResult, render_molecule
 from .naming import ResolvedName, parse_name, resolve_name
@@ -17,6 +18,7 @@ __all__ = [
     "parse_name",
     "read_structure",
     "render_equation",
+    "render_mechanism",
     "render_molecule",
     "render_reaction",
     "render_scheme",

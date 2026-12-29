@@ -42,6 +42,7 @@ def test_console_script_entry_point_serves_mcp_over_stdio() -> None:
 
     assert anyio.run(run) == {
         "render_equation",
+        "render_mechanism",
         "render_molecule",
         "render_reaction",
         "validate_structure",

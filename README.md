@@ -155,6 +155,32 @@ The aspirin demo writes a two-step route:
 python examples/aspirin_synthesis.py  # writes examples/aspirin_synthesis.svg
 ```
 
+## Mechanisms
+
+![Base-catalysed aldol addition with curved arrows, ACS style](https://raw.githubusercontent.com/chemglyph/chemglyph/main/docs/images/aldol_mechanism.png)
+
+```python
+sn2 = {
+    "frames": [
+        {
+            "species": ["[OH-:1]", "[CH3:2][Br:3]"],
+            "arrows": [{"from": 1, "to": 2}, {"from": [2, 3], "to": 3}],
+        },
+        {"species": ["CO", "[Br-]"]},
+    ],
+    "style": "acs1996",
+}
+mechanism = chemglyph.render_mechanism(sn2, "pdf")  # or svg, png, cdxml
+mechanism.report["steps"][0]["status"]  # 'agrees'
+```
+
+Curved arrows run between any atoms and bonds, addressed by the map numbers in
+the SMILES. ChemGlyph follows them electron by electron: if the second arrow
+above were missing, it would warn that carbon 2 has ten electrons, and if the
+arrows give something other than the next step, it says what they give.
+Fishhooks, cyclic steps, and the full format are in
+[docs/mechanisms.md](docs/mechanisms.md).
+
 ## Validation
 
 `validate_structure` reports parse errors and applies four quick fixes:
@@ -235,6 +261,7 @@ Claude Desktop registration (macOS:
 | `render_molecule` | the user asks to draw one structure from SMILES/InChI/molblock | PNG image plus formula, MW, warnings (SVG source on request) |
 | `render_equation` | the user asks for a formula or an equation in text | PNG image, Unicode, LaTeX, and the balance |
 | `render_reaction` | the user asks for a reaction or synthesis route | PNG image of the scheme, checks, optional ChemDraw file |
+| `render_mechanism` | the user asks for a mechanism with curved arrows | PNG image, whether the arrows give the next step, optional ChemDraw file |
 | `validate_structure` | a SMILES may be malformed and you need a repair | validation report JSON |
 | `parse_name` | the user gives a name like "caffeine" instead of SMILES | canonical SMILES or an error |
 
@@ -294,7 +321,8 @@ quality gates are in [docs/SPEC.md](docs/SPEC.md); release notes are in
   optional PubChem name lookup.
 - 0.4: one-click installation, an object API for compounds and figures, and
   visual regression tests.
-- 0.5: mechanism (curved) arrows anchored to atoms and bonds.
+- 0.5: mechanisms with curved arrows, checked by electron count (on main,
+  not yet released).
 
 ## Non-goals
 

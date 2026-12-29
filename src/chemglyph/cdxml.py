@@ -142,6 +142,50 @@ class Writer:
         )
         return identifier
 
+    def curve(self, points, electrons: int) -> int:
+        """A curved arrow along a cubic curve given by its four control points."""
+        identifier = self.new_id()
+        (x0, y0), (x1, y1), (x2, y2), (x3, y3) = points
+        # Each node of the path is written as handle, node, handle.
+        path = (x0, y0, x0, y0, x1, y1, x2, y2, x3, y3, x3, y3)
+        turns_left = (x3 - x0) * (y1 - y0) - (y3 - y0) * (x1 - x0) < 0
+        head = "Full" if electrons == 2 else "HalfLeft" if turns_left else "HalfRight"
+        self.tag(
+            "curve",
+            close=True,
+            id=identifier,
+            CurvePoints=" ".join(f"{value:.2f}" for value in path),
+            ArrowheadType="Solid",
+            ArrowheadHead=head,
+            HeadSize=1000,
+            ArrowheadCenterSize=875,
+            ArrowheadWidth=250,
+        )
+        return identifier
+
+    def electron(self, x: float, y: float) -> None:
+        """One dot of a lone pair or radical."""
+        self.tag(
+            "graphic",
+            close=True,
+            id=self.new_id(),
+            BoundingBox=f"{x:.2f} {y:.2f} {x:.2f} {y - 1:.2f}",
+            GraphicType="Symbol",
+            SymbolType="Electron",
+        )
+
+    def brackets(self, left: float, top: float, right: float, bottom: float) -> None:
+        """Square brackets around a frame."""
+        for x1, y1, x2, y2 in ((left, bottom, left, top), (right, top, right, bottom)):
+            self.tag(
+                "graphic",
+                close=True,
+                id=self.new_id(),
+                BoundingBox=f"{x1:.2f} {y1:.2f} {x2:.2f} {y2:.2f}",
+                GraphicType="Bracket",
+                BracketType="Square",
+            )
+
     def step(self, reactants, products, arrow: int, above: int | None, below: int | None) -> None:
         """Say which objects are the parts of one reaction step."""
         self.tag(
@@ -234,6 +278,7 @@ def _write_atom(writer: Writer, node: int, atom: Chem.Atom, x: float, y: float, 
         writer.lines.append("</n>")
         return
     labelled = number != 6 or charge or radicals or atom.GetIsotope() or atom.GetDegree() == 0
+    labelled = labelled or atom.HasProp("_displayLabel")  # a methyl written out
     if labelled:
         attributes["Element"] = number
         attributes["NumHydrogens"] = hydrogens

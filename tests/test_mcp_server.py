@@ -56,10 +56,11 @@ def _tool_names() -> set[str]:
     return anyio.run(run)
 
 
-def test_server_exposes_four_tools() -> None:
+def test_server_exposes_its_tools() -> None:
     assert _tool_names() == {
         "render_molecule",
         "render_reaction",
+        "render_mechanism",
         "validate_structure",
         "parse_name",
         "render_equation",

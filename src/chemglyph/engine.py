@@ -33,6 +33,7 @@ from rdkit.Chem.Draw import rdMolDraw2D
 from .profiles import Profile
 from .svg_utils import content_viewbox, inner_content, parse_hex_color
 
+OWN_ELECTRONS = "_ownElectrons"  # atoms whose unpaired electron the caller draws
 UNITS_PER_PT = 10.0  # internal SVG user units per point
 _STEP_PT = 0.02  # resolution of the label-clearance search
 _CURVE_SAMPLES = 8
@@ -198,7 +199,11 @@ def _without_charges(mol: Chem.Mol, charges: dict[int, int]) -> Chem.Mol:
     electron ([Cu+2], [Fe+3]); structure drawings never show it, so metals
     lose the dot in the drawing (the molecule itself is unchanged).
     """
-    metals = [a.GetIdx() for a in mol.GetAtoms() if a.GetAtomicNum() not in _NOT_METALS]
+    metals = [
+        a.GetIdx()
+        for a in mol.GetAtoms()
+        if a.GetAtomicNum() not in _NOT_METALS or a.HasProp(OWN_ELECTRONS)
+    ]
     if not charges and not any(mol.GetAtomWithIdx(i).GetNumRadicalElectrons() for i in metals):
         return mol
     shown = Chem.Mol(mol)
@@ -269,8 +274,20 @@ def _add_charges(
         else:  # a bare vertex (carbocation, carbanion): a small box around it
             r = 0.12 * profile.bond_length_pt * k
             box = (here[0] - r, here[1] - r, here[0] + r, here[1] + r)
+        ordered = sorted(bond_angles)
+        gaps = [
+            ((a + (b - a) % 360 / 2), (b - a) % 360 or 360)
+            for a, b in zip(ordered, ordered[1:] + ordered[:1], strict=True)
+        ]
         target = None
-        for direction in _CHARGE_DIRECTIONS:
+        if gaps and index not in glyphs:
+            # A bare vertex: in the middle of the widest gap, far enough that
+            # the sign shortens none of the bonds.
+            middle, gap = max(gaps, key=lambda item: item[1])
+            unit = np.array([math.cos(math.radians(middle)), -math.sin(math.radians(middle))])
+            reach = profile.margin_width_pt * k + float(np.linalg.norm(half * unit))
+            target = here + unit * (reach / math.sin(math.radians(min(gap / 2, 90.0))) + 0.5 * k)
+        for direction in _CHARGE_DIRECTIONS if target is None else ():
             centre = _sign_position(box, half, direction, 0.5 * k)
             dx, dy = centre - here
             angle = math.degrees(math.atan2(-dy, dx))
@@ -279,11 +296,6 @@ def _add_charges(
                 target = centre
                 break
         if target is None:  # crowded on every side: the middle of the widest gap
-            ordered = sorted(bond_angles)
-            gaps = [
-                ((a + (b - a) % 360 / 2), (b - a) % 360 or 360)
-                for a, b in zip(ordered, ordered[1:] + ordered[:1], strict=True)
-            ]
             middle = max(gaps, key=lambda gap: gap[1])[0]
             unit = np.array([math.cos(math.radians(middle)), -math.sin(math.radians(middle))])
             reach = _ray_to_box(here, unit, box)

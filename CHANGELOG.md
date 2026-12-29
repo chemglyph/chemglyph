@@ -13,10 +13,19 @@ comparing every file in the published sdist against the repository history.
   and logs nothing. docs/hosting.md has the container, the limits, and the
   deployment.
 - The MCP tools carry titles and read-only or write annotations.
+- Mechanisms: `render_mechanism` draws curved arrows and fishhooks between any
+  atoms and bonds, as SVG, PNG, PDF, or CDXML, and follows them electron by
+  electron. It reports atoms with too many electrons and arrows that do not
+  give the next step. Also an MCP tool. See docs/mechanisms.md.
 - A built-in table of 110,000 English and Chinese names for 30,000 compounds.
   Names such as aspirin, geosmin, or (-)-menthol now resolve and are checked
   offline, without Java and without asking PubChem. It is built from Wikidata
   (CC0) by `scripts/make_name_table.py`.
+
+### Changed
+
+- The charge of a bare carbon vertex (a carbocation) sits in the widest gap
+  between its bonds and no longer shortens one of them.
 
 ## 0.3.0 (2026-12-29)
 
