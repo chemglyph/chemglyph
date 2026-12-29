@@ -14,6 +14,7 @@ from typing import Any
 
 from rdkit import Chem
 
+from . import name_table
 from .equation import render_equation
 from .errors import ChemGlyphError
 from .mechanism import render_mechanism
@@ -25,6 +26,8 @@ from .reaction import render_scheme
 STYLES = ("acs1996", "screen", "textbook")
 MAX_STEPS = 4
 MAX_FIELD = 2_000
+MAX_KNOWN = 20
+CAS = re.compile(r"(\d{2,7})-(\d{2})-(\d)")
 _BETWEEN = re.compile(r"\s+[+＋]\s+|\s*\n\s*")
 _WIDTH = re.compile(r'<svg [^>]*?width="([\d.]+)pt"')
 _OPEN_STEREO = re.compile(r"stereo centers without defined configuration: (\d+)")
@@ -44,8 +47,53 @@ def mechanisms() -> list[dict[str, Any]]:
     return json.loads(file.read_text(encoding="utf-8"))
 
 
-def read(text: str) -> dict[str, str]:
-    """The structure that a SMILES, an InChI, or a name stands for."""
+def is_cas_number(text: str) -> bool | None:
+    """Whether ``text`` is a CAS number; ``None`` if its check digit is wrong."""
+    found = CAS.fullmatch(text)
+    if found is None:
+        return False
+    digits = (found[1] + found[2])[::-1]
+    total = sum(i * int(digit) for i, digit in enumerate(digits, start=1))
+    return True if total % 10 == int(found[3]) else None
+
+
+def similar(name: str) -> list[str]:
+    """Names in the table that say which isomer is meant (alpha-, beta-, ...)."""
+    letters = "αβγδ" if re.search(r"[\u4e00-\u9fff]", name) else ("alpha", "beta", "gamma", "delta")
+    names = [f"{letter}-{name}" for letter in letters]
+    return [n for n in names if name_table.lookup(n) is not None]
+
+
+def read(text: str, known: dict[str, Any] | None = None) -> dict[str, Any]:
+    """The structure that a SMILES, an InChI, a name, or a CAS number stands for.
+
+    ``known`` holds what the page found in PubChem for entries that this
+    server does not know: ``{entry: {"smiles": ..., "cid": ...}}``. The
+    browser asks PubChem, so that this server calls no other service and
+    keeps no list of CAS numbers.
+    """
+    if known and isinstance(known.get(text), dict):
+        smiles = str(known[text].get("smiles"))[:MAX_FIELD]
+        with quiet():
+            mol = Chem.MolFromSmiles(smiles)
+        if mol is None or not mol.GetNumAtoms():
+            raise PageError("unknown", input=text, similar=[])
+        smiles = Chem.MolToSmiles(mol)
+        cid = re.sub(r"\D", "", str(known[text].get("cid")))[:12]
+        formula = describe_smiles(smiles)["formula"]
+        record = f"PubChem CID {cid}"
+        return {
+            "input": text,
+            "smiles": smiles,
+            "formula": formula,
+            "source": "pubchem",
+            "record": record,
+        }
+    cas = is_cas_number(text)
+    if cas is None:
+        raise PageError("cas_digit", input=text)
+    if cas:
+        raise PageError("unknown", input=text, similar=[], ask=True)
     with quiet():
         mol = Chem.MolFromInchi(text) if text.startswith("InChI=") else Chem.MolFromSmiles(text)
     if mol is not None and mol.GetNumAtoms():
@@ -55,7 +103,7 @@ def read(text: str) -> dict[str, str]:
     try:
         found = resolve_name(text)
     except (NotImplementedError, ChemGlyphError):
-        raise PageError("unknown", input=text) from None
+        raise PageError("unknown", input=text, similar=similar(text), ask=True) from None
     facts = describe_smiles(found.smiles)
     return {
         "input": text,
@@ -94,11 +142,16 @@ def _field(fields: dict[str, Any], key: str) -> str:
     return text
 
 
+def _known(fields: dict[str, Any]) -> dict[str, Any]:
+    known = fields.get("known")
+    return known if isinstance(known, dict) and len(known) <= MAX_KNOWN else {}
+
+
 def _molecule(fields: dict[str, Any], style: str) -> dict[str, Any]:
     text = _field(fields, "structure")
     if not text:
         raise PageError("empty")
-    found = read(text)
+    found = read(text, _known(fields))
     arguments = {"structure": found["smiles"], "style": style}
     if _field(fields, "number"):
         arguments["number"] = _field(fields, "number")
@@ -128,7 +181,8 @@ def _reaction(fields: dict[str, Any], style: str) -> dict[str, Any]:
         raise PageError("empty")
     if len(raw_steps) > MAX_STEPS:
         raise PageError("long")
-    seen: dict[str, dict[str, str]] = {}
+    known = _known(fields)
+    seen: dict[str, dict[str, Any]] = {}
     steps: list[dict[str, Any]] = []
     for raw in raw_steps:
         if not isinstance(raw, dict):
@@ -137,7 +191,8 @@ def _reaction(fields: dict[str, Any], style: str) -> dict[str, Any]:
         for side in ("reactants", "products"):
             entries = [e for e in _BETWEEN.split(_field(raw, side)) if e]
             for entry in entries:
-                seen.setdefault(entry, read(entry))
+                if entry not in seen:
+                    seen[entry] = read(entry, known)
             sides[side] = [seen[entry]["smiles"] for entry in entries]
         if not sides["reactants"] and steps:
             sides["reactants"] = steps[-1]["products"]  # the route goes on

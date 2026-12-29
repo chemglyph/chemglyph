@@ -209,4 +209,26 @@ def _resolve_english(text: str) -> str:
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         raise ChemGlyphParseError(f"OPSIN returned an unparseable SMILES for {text!r}: {smiles!r}")
+    if _falls_apart(mol):
+        raise ChemGlyphParseError(
+            f"Could not resolve name to a structure: OPSIN reads {text!r} as separate "
+            f"molecules ({smiles}), which is not what such a name means"
+        )
     return Chem.MolToSmiles(mol)
+
+
+def _falls_apart(mol: Chem.Mol) -> bool:
+    """True for several neutral organic pieces that are no salt.
+
+    OPSIN reads "terpinyl acetate" as acetic acid next to three pinane units
+    ("ter-pinyl"). Salts and solvates have a charge, a base with nitrogen, or
+    a piece without carbon.
+    """
+    pieces = Chem.GetMolFrags(mol, asMols=True)
+    symbols = [{atom.GetSymbol() for atom in piece.GetAtoms()} for piece in pieces]
+    return (
+        len(pieces) > 1
+        and all("C" in s for s in symbols)
+        and not any("N" in s for s in symbols)
+        and all(atom.GetFormalCharge() == 0 for atom in mol.GetAtoms())
+    )

@@ -10,12 +10,21 @@ comparing every file in the published sdist against the repository history.
 
 - A drawing page on the hosted server (`/draw`, in Chinese and English) for
   people without an AI app: structures by name or SMILES, equations, reaction
-  schemes, and twelve example mechanisms, to copy or download.
+  schemes, and twelve example mechanisms, to copy or download. CAS numbers and
+  names the server does not know are looked up by the browser in PubChem.
 - `check_name(structure, name)` says whether a structure is the one that a
   name stands for, including its configuration, without drawing it.
 - The hosted server answers `/api/name` and `/api/check` in JSON for programs
   that do not speak MCP. See docs/http_api.md. It counts requests by kind,
   without their content.
+
+### Fixed
+
+- alpha-Damascone had its side-chain double bond in the wrong place (copied
+  from a faulty PubChem record), and beta-damascone lacked its configuration.
+- OPSIN's reading of a name as several unconnected molecules is refused:
+  "terpinyl acetate" gave acetic acid next to three pinane units.
+- About thirty more names of fragrance compounds, English and Chinese.
 
 ## 0.4.0 (2026-12-29)
 

@@ -165,3 +165,27 @@ def test_check_name(structure: str, name: str, match: bool | None, status: str) 
     assert (result["match"], result["status"]) == (match, status)
     assert (result["named"] is None) == (status == "unchecked")
     assert (result["given"]["inchikey"] == (result["named"] or {}).get("inchikey")) == bool(match)
+
+
+def test_damascones_have_their_double_bond_in_place() -> None:
+    enone = Chem.MolFromSmarts("C/C=C/C(=O)C1C(C)=CCCC1(C)C")
+    alpha = Chem.MolFromSmiles(chemglyph.parse_name("α-突厥酮"))
+    assert alpha.HasSubstructMatch(enone, useChirality=True)
+    assert "/C=C/" in chemglyph.parse_name("beta-damascone")
+
+
+@pytest.mark.parametrize(
+    ("smiles", "apart"),
+    [
+        ("CC(=O)O.CC1CCC2CC1C2(C)C", True),
+        ("CCO", False),
+        ("Cl.c1ccncc1", False),
+        ("CC(=O)[O-].[Na+]", False),
+        ("CN1CCCC1c1cccnc1.O=C(O)C(O)C(O)C(=O)O", False),
+        ("O.OC(=O)CC(O)(CC(=O)O)C(=O)O", False),
+    ],
+)
+def test_names_that_fall_apart_are_refused(smiles: str, apart: bool) -> None:
+    from chemglyph.naming import _falls_apart
+
+    assert _falls_apart(Chem.MolFromSmiles(smiles)) == apart

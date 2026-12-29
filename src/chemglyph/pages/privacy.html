@@ -13,12 +13,12 @@ a { color: #14532d; } h2 { margin-top: 2rem; font-size: 1.15rem; }
 <h1>Privacy</h1>
 <p>This page covers the hosted ChemGlyph server at {{base}}. Last changed on December 29, 2026.</p>
 <h2>What the server receives</h2>
-<p>Your AI app sends the structures, names, equations, and reaction conditions of the figure you ask for. It does not send your conversation or who you are, and ChemGlyph has no accounts. The <a href="/draw">drawing page</a> sends what you type into its fields when you press the button. Programs that use the name lookup send the name, and the structure to compare it with.</p>
+<p>Your AI app sends the structures, names, equations, and reaction conditions of the figure you ask for. It does not send your conversation or who you are, and ChemGlyph has no accounts. The <a href="/draw">drawing page</a> sends what you type into its fields when you press the button. CAS numbers, and names that this server does not know, are then looked up by your own browser at <a href="https://pubchem.ncbi.nlm.nih.gov/">PubChem</a>, a public database of the US National Institutes of Health; it receives that name or number and your network address. Programs that use the name lookup send the name, and the structure to compare it with.</p>
 <h2>What it keeps</h2>
 <p>Nothing you submit is stored, and requests are not logged. Drawings are made in memory and discarded once sent. Network addresses are counted in memory for up to a minute to limit abuse. The server counts how many requests of each kind it gets and how many fail; these are numbers only, without names, structures, or addresses.</p>
 <p>A download link contains the figure's data itself. Anyone who has the link can see the figure, so treat it like the figure.</p>
 <h2>What goes to others</h2>
-<p>Nothing you submit is passed to another service: names are looked up in a table on the server itself. The server runs at <a href="https://fly.io/legal/privacy-policy/">Fly.io</a>, which handles the network traffic. Nothing is sold, used for advertising, or used to train models.</p>
+<p>This server passes nothing you submit to another service: names are looked up in a table on the server itself. The server runs at <a href="https://fly.io/legal/privacy-policy/">Fly.io</a>, which handles the network traffic. Nothing is sold, used for advertising, or used to train models.</p>
 <h2>Confidential work</h2>
 <p>For unpublished or proprietary structures, use the <a href="https://github.com/chemglyph/chemglyph">version that runs on your computer</a>.</p>
 <h2>Contact</h2>

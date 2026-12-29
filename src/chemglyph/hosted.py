@@ -512,7 +512,8 @@ def build_server(pool: WorkerPool, base: str, usage: Usage | None = None) -> MCP
     async def drawing_page(request: Request) -> Response:
         reply = _page("draw.html", base, mechanisms=_MECHANISMS)
         reply.headers["Content-Security-Policy"] = (
-            "default-src 'none'; img-src 'self'; connect-src 'self'; form-action 'none'; "
+            "default-src 'none'; img-src 'self'; "
+            "connect-src 'self' https://pubchem.ncbi.nlm.nih.gov; form-action 'none'; "
             "script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'"
         )
         return reply

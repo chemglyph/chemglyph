@@ -45,7 +45,7 @@ CID31253	C=CC(=C)CCC=C(C)C	myrcene	月桂烯
 CID6434062	C=C/C(C)=C/C=C/C(C)C	ocimene	罗勒烯
 CID17100	CC1=CCC(C(C)(C)O)CC1	alpha-terpineol	α-松油醇
 CID11230	CC1=CCC(O)(C(C)C)CC1	terpinen-4-ol	松油烯-4-醇
-CID2758	CC12CCC(CC1)C(C)(C)O2	eucalyptol	桉叶油醇	桉树脑
+CID2758	CC12CCC(CC1)C(C)(C)O2	eucalyptol	cineole	1,8-cineole	桉叶油醇	桉树脑	1,8-桉叶素	1,8-桉叶油素	桉叶素
 CID443158	C=C[C@](C)(O)CCC=C(C)C	(r)-linalool
 CID67179	C=C[C@@](C)(O)CCC=C(C)C	(s)-linalool
 CID443158	C=C[C@](C)(O)CCC=C(C)C	(-)-linalool
@@ -66,7 +66,7 @@ CID5284507	C=CC(C)(O)CC/C=C(\C)CCC=C(C)C	nerolidol	橙花叔醇
 CID445070	CC(C)=CCC/C(C)=C/CC/C(C)=C/CO	farnesol	金合欢醇	法尼醇
 CID1549992	CC(C)=CCC[C@@](C)(O)[C@H]1CC=C(C)CC1	bisabolol	红没药醇
 CID442343	CC(C)=CCC[C@](C)(O)[C@@H]1CC=C(C)CC1	(-)-alpha-bisabolol
-CID11085337	C/C(=C/CC[C@]1(C)C2C[C@@H]3[C@H](C2)C31C)CO	alpha-santalol
+CID11085337	C/C(=C/CC[C@]1(C)C2C[C@@H]3[C@H](C2)C31C)CO	alpha-santalol	α-檀香醇
 CID6857681	C=C1[C@@H]2CC[C@@H](C2)[C@@]1(C)CC/C=C(/C)CO	beta-santalol
 CID10955174	C[C@H]1CC[C@@]2(O)C(C)(C)[C@@H]3CC[C@@]2(C)[C@H]1C3	patchouli alcohol	广藿香醇
 CID1268142	C=C(C)[C@@H]1CCC2=CC(=O)C[C@@H](C)[C@]2(C)C1	nootkatone	诺卡酮	圆柚酮
@@ -79,7 +79,7 @@ CID5315941	O=C1CCCCCCC/C=C\CCCCCCC1	civetone	灵猫酮
 CID5365703	O=C1CCCCC/C=C\CCCCCCCCO1	ambrettolide	黄葵内酯
 CID61014	O=C1CCCCCCCCCCCC(=O)OCCO1	ethylene brassylate	麝香t
 CID9856149	O=C1CCCCCCCCC/C=C/CCCO1	habanolide
-CID235414	O=C1CCCCCCCCCCCCCCO1	exaltolide
+CID235414	O=C1CCCCCCCCCCCCCCO1	exaltolide	pentadecalactone	十五内酯
 CID91497	CC1COCc2cc3c(cc21)C(C)(C)C(C)C3(C)C	galaxolide	佳乐麝香
 CID89440	CC(=O)c1cc2c(cc1C)C(C)(C)C(C)CC2(C)C	tonalide	吐纳麝香
 CID6669	CC(=O)c1c(C)c([N+](=O)[O-])c(C(C)(C)C)c([N+](=O)[O-])c1C	musk ketone	酮麝香
@@ -99,13 +99,14 @@ CID1549018	CC/C=C\CC1=C(C)CCC1=O	jasmone	茉莉酮
 CID5282108	CC(=O)/C=C/C1C(C)=CCCC1(C)C	alpha-ionone	α-紫罗兰酮
 CID638014	CC(=O)/C=C/C1=C(C)CCCC1(C)C	beta-ionone	β-紫罗兰酮
 CID5374527	C/C=C/C(=O)C1=C(C)CCCC1(C)C	damascone
-CID520506	C=CCC(=O)C1C(C)=CCCC1(C)C	alpha-damascone	α-突厥酮
-CID32052	CC=CC(=O)C1=C(C)CCCC1(C)C	beta-damascone	β-突厥酮
+CID5366077	C/C=C/C(=O)C1C(C)=CCCC1(C)C	alpha-damascone	α-突厥酮	α-大马酮
+CID5374527	C/C=C/C(=O)C1=C(C)CCCC1(C)C	beta-damascone	β-突厥酮
+CID5365916	C/C=C/C(=O)C1C(C)C=CCC1(C)C	delta-damascone	δ-突厥酮	δ-大马酮
 CID5366074	C/C=C/C(=O)C1=C(C)C=CCC1(C)C	beta-damascenone	β-突厥烯酮	大马士革酮
 CID228987	CC(C=O)Cc1ccc(C(C)(C)C)cc1	lilial	铃兰醛
 CID91604	CC(C)(O)CCCC1=CCC(C=O)CC1	lyral	新铃兰醛
 CID64832	CC(C)(C)c1ccc(CCC=O)cc1	bourgeonal
-CID517827	CC(C=O)Cc1ccc(C(C)C)cc1	cyclamen aldehyde	仙客来醛
+CID517827	CC(C=O)Cc1ccc(C(C)C)cc1	cyclamen aldehyde	cyclamenaldehyde	仙客来醛	兔耳草醛
 CID86209	CC(C)c1cccc(C(C)CC=O)c1	florhydral
 CID64805	CC(C=O)Cc1ccc2c(c1)OCO2	helional	新洋茉莉醛
 CID120101	Cc1ccc2c(c1)OCC(=O)CO2	calone	西瓜酮
@@ -145,6 +146,14 @@ CID12810	CCCCCC1CCCC(=O)O1	delta-decalactone	δ-癸内酯
 CID7714	CCCCCCCC1CCC(=O)O1	gamma-undecalactone	γ-十一内酯	桃醛
 CID7710	CCCCCC1CCC(=O)O1	gamma-nonalactone	γ-壬内酯	椰子醛
 CID92292	CC1C(C)(C)C2=C(C(=O)CCC2)C1(C)C	cashmeran	开司米酮
+CID1550884	CCCCCC/C(C=O)=C\c1ccccc1	hexyl cinnamaldehyde	hexyl cinnamal	alpha-hexylcinnamaldehyde	alpha-hexyl cinnamaldehyde	α-己基肉桂醛	己基肉桂醛
+CID16220111	CC(=O)C1=C(C)[C@@H]2C[C@@]3(C1)[C@H](C)CC[C@H]3C2(C)C	acetyl cedrene	acetylcedrene	methyl cedryl ketone	甲基柏木酮	乙酰柏木烯
+CID88288	CO[C@@]1(C)CC[C@@]23C[C@@H]1C(C)(C)[C@@H]2CC[C@H]3C	cedryl methyl ether	cedrol methyl ether	甲基柏木醚
+CID111037	CC(=O)OC(C)(C)C1CC=C(C)CC1	terpinyl acetate	alpha-terpinyl acetate	乙酸松油酯	α-乙酸松油酯
+CID21933618	CCC(=O)OCC(=O)OC(C)C1CCCC(C)(C)C1	romandolide
+CID3017432	CC(C)CC1CC(C)(O)CCO1	florol	铃兰吡喃
+CID61041	CC1=C(C=O)C(C)(C)CC=C1	safranal	藏红花醛
+CID5281167	CC/C=C\CCO	cis-3-hexenol	叶醇
 CID5429	Cn1cnc2c1c(=O)[nH]c(=O)n2C	theobromine	可可碱
 CID4943	CC(C)c1cccc(C(C)C)c1O	propofol	丙泊酚
 CID89594	CN1CCC[C@H]1c1cccnc1	nicotine	尼古丁	烟碱

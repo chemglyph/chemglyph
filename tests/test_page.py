@@ -65,3 +65,22 @@ def test_example_mechanisms_follow_from_their_arrows(example: dict) -> None:
     report = chemglyph.render_mechanism({"frames": example["frames"]}).report
     assert {step["status"] for step in report["steps"][:-1]} == {"agrees"}
     assert "error" not in _draw("mechanism", example=example["id"])
+
+
+def test_cas_numbers_and_unknown_names_are_left_to_the_browser() -> None:
+    asked = _draw("molecule", structure="106-24-1")
+    assert asked == {"error": "unknown", "input": "106-24-1", "similar": [], "ask": True}
+    assert _draw("molecule", structure="106-24-2")["error"] == "cas_digit"
+    known = {"106-24-1": {"smiles": "CC(=CCC/C(=C/CO)/C)C", "cid": 637566}}
+    answer = _draw("molecule", structure="106-24-1", known=known)
+    assert answer["read"][0]["record"] == "PubChem CID 637566"
+    assert answer["read"][0]["formula"] == "C10H18O"
+    step = {"reactants": "106-24-1 + 乙酸酐", "products": "乙酸香叶酯"}
+    assert "error" not in _draw("reaction", steps=[step], known=known)
+    for odd in ({"106-24-1": "x"}, {"106-24-1": {"smiles": "C(("}}, {"106-24-1": {}}, [1]):
+        assert _draw("molecule", structure="106-24-1", known=odd)["error"] == "unknown"
+
+
+def test_names_of_several_isomers_offer_a_choice() -> None:
+    assert _draw("molecule", structure="突厥酮")["similar"] == ["α-突厥酮", "β-突厥酮", "δ-突厥酮"]
+    assert _draw("molecule", structure="ionone")["similar"] == ["alpha-ionone", "beta-ionone"]

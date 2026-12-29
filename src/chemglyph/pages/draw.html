@@ -67,48 +67,48 @@ footer { margin-top: 2.5rem; color: var(--soft); font-size: .93rem; } footer a {
 const MECHANISMS = {{mechanisms}};
 const WORDS = {
 zh: {
-  other: "English", lead: "输入名称或 SMILES，得到可以直接放进论文和 PPT 的化学图。不用安装，不用注册。",
-  secret: "请只输入可以公开的结构。内容会发到服务器画图，画完不保存；保密结构请不要在这里输入。",
+  other: "English", lead: "输入名称、CAS 号或 SMILES，得到可以直接放进论文和 PPT 的化学图。不用安装，不用注册。",
+  secret: "请只输入可以公开的结构。内容会发到服务器画图，画完不保存；保密结构请不要在这里输入。CAS 号，以及这里不认识的名称，由你的浏览器去公开数据库 PubChem 查。",
   tabs: { molecule: "结构式", equation: "化学方程式", reaction: "反应式", mechanism: "反应机理" },
-  structure: "名称或 SMILES <small>中文名、英文名、系统命名都可以试</small>", number: "化合物编号 <small>可不填</small>",
+  structure: "名称、CAS 号或 SMILES <small>中文俗名、英文名、英文系统命名</small>", number: "化合物编号 <small>可不填</small>",
   equation: "方程式 <small>箭头写 -&gt;，可逆写 &lt;=&gt;，沉淀写 v，气体写 ^</small>", balance: "帮我配平",
-  step: "第 {n} 步", remove: "删除", reactants: "反应物 <small>名称或 SMILES，多个之间写 空格+空格</small>", goes: "反应物 <small>不填就接着上一步的产物</small>",
+  step: "第 {n} 步", remove: "删除", reactants: "反应物 <small>名称、CAS 号或 SMILES，多个之间写 空格+空格</small>", goes: "反应物 <small>不填就接着上一步的产物</small>",
   products: "产物", above: "箭头上方 <small>试剂</small>", below: "箭头下方 <small>条件</small>", yield: "收率 <small>可不填</small>", add: "＋ 再加一步",
   example: "选一个机理", only: "网页上先看这些例子。画自己的机理要写明每个箭头的起点和终点，目前要在 AI 助手里用 ChemGlyph。",
   style: "样式", styles: ["期刊（ACS 1996）", "屏幕、PPT（彩色）", "教学（粗线大字）"], go: "画图", busy: "正在画…", try: "试试：",
   copy: "复制图片", copied: "已复制，可以粘贴了", nocopy: "这个浏览器不能直接复制，请下载 PNG", editable: "CDXML（ChemDraw 可编辑）",
-  read: "这样理解你的输入，请核对", input: "你输入的", formula: "分子式", source: "名称来源", asSmiles: "按 SMILES 读取", table: "内置名称表", dictionary: "内置词典", opsin: "按系统命名解析（OPSIN）",
-  empty: "请先填写内容。", sides: "每一步都要有反应物和产物。", long: "内容太长了。", unknown: "没认出“{input}”。请换一个名称，或改用 SMILES。这里的名称表不大，查不到不代表它不存在。",
+  read: "这样理解你的输入，请核对", input: "你输入的", formula: "分子式", source: "名称来源", asSmiles: "按 SMILES 读取", table: "内置名称表", pubchem: "", dictionary: "内置词典", opsin: "按系统命名解析（OPSIN）",
+  empty: "请先填写内容。", sides: "每一步都要有反应物和产物。", long: "内容太长了。", unknown: "没认出“{input}”，PubChem 里也没有查到。请换一个名称、CAS 号，或改用 SMILES。", offline: "这里不认识“{input}”，PubChem 又连不上。请稍后再试，或改用 SMILES。", cas_digit: "“{input}”不是有效的 CAS 号，请检查有没有输错数字。", which: "“{input}”可以指几种化合物，请选一种：", others: "PubChem 里“{input}”对应几条记录，图里画的是第一条。换一条：", asking: "正在查 PubChem…",
   failed: "没画出来。原因（英文）：{detail}", net: "连不上服务器，请稍后再试。", many: "请求太多，请一分钟后再试。",
   unbalanced: "这个方程式没有配平。配平后是：{suggestion}", unbalanced0: "这个方程式没有配平。", balanced: "已核对：原子和电荷都平衡。",
   open_stereo: "有 {count} 个手性中心没有指明构型，图里也就没有画楔形键。", otherNote: "提示（英文）：{detail}",
   problem: "画得不对，或者不好看？请截图，连同你输入的内容，发给把这个网址给你的人。", privacy: "隐私说明（英文）", source_: "源代码",
-  ex: { molecule: ["左旋薄荷醇", "香豆素", "降龙涎香醚", "CC(=O)Oc1ccccc1C(=O)O"], equation: ["Fe + O2 -> Fe2O3", "CaCO3 =[高温] CaO + CO2 ^", "N2 + 3H2 <=> 2NH3", "Ba^2+ + SO4^2- -> BaSO4 v"], reaction: ["阿司匹林的合成", "乙酸乙酯的合成"] } },
+  ex: { molecule: ["左旋薄荷醇", "106-24-1", "降龙涎香醚", "CC(=O)Oc1ccccc1C(=O)O"], equation: ["Fe + O2 -> Fe2O3", "CaCO3 =[高温] CaO + CO2 ^", "N2 + 3H2 <=> 2NH3", "Ba^2+ + SO4^2- -> BaSO4 v"], reaction: ["阿司匹林的合成", "乙酸乙酯的合成"] } },
 en: {
-  other: "中文", lead: "Type a name or a SMILES and get a figure for a paper or a slide. Nothing to install, no account.",
-  secret: "Enter only structures that may be public. They are sent to the server to be drawn and are not stored. Do not enter confidential structures here.",
+  other: "中文", lead: "Type a name, a CAS number, or a SMILES and get a figure for a paper or a slide. Nothing to install, no account.",
+  secret: "Enter only structures that may be public. They are sent to the server to be drawn and are not stored. Do not enter confidential structures here. CAS numbers, and names that are not known here, are looked up by your browser in PubChem, a public database.",
   tabs: { molecule: "Structure", equation: "Equation", reaction: "Reaction", mechanism: "Mechanism" },
-  structure: "Name or SMILES <small>common, systematic, and Chinese names</small>", number: "Compound number <small>optional</small>",
+  structure: "Name, CAS number, or SMILES <small>common, systematic, and Chinese names</small>", number: "Compound number <small>optional</small>",
   equation: "Equation <small>arrow -&gt;, equilibrium &lt;=&gt;, precipitate v, gas ^</small>", balance: "Balance it for me",
-  step: "Step {n}", remove: "Remove", reactants: "Reactants <small>names or SMILES, with a spaced + between them</small>", goes: "Reactants <small>leave empty to go on from the last product</small>",
+  step: "Step {n}", remove: "Remove", reactants: "Reactants <small>names, CAS numbers, or SMILES, with a spaced + between them</small>", goes: "Reactants <small>leave empty to go on from the last product</small>",
   products: "Products", above: "Above the arrow <small>reagents</small>", below: "Below the arrow <small>conditions</small>", yield: "Yield <small>optional</small>", add: "+ Add a step",
   example: "Choose a mechanism", only: "This page shows examples. A mechanism of your own needs the start and the end of every arrow; for now, use ChemGlyph in an AI assistant for that.",
   style: "Style", styles: ["Journal (ACS 1996)", "Screen and slides (colour)", "Teaching (heavier, larger)"], go: "Draw", busy: "Drawing…", try: "Try: ",
   copy: "Copy image", copied: "Copied", nocopy: "This browser cannot copy images; download the PNG", editable: "CDXML (editable in ChemDraw)",
-  read: "How your entries were read. Please check.", input: "You typed", formula: "Formula", source: "Where the name was found", asSmiles: "read as SMILES", table: "built-in name table", dictionary: "built-in dictionary", opsin: "read as a systematic name (OPSIN)",
-  empty: "Fill in the field first.", sides: "Every step needs reactants and products.", long: "This is too long.", unknown: "“{input}” was not recognised. Try another name, or a SMILES. The name table here is small, so the compound may well exist.",
+  read: "How your entries were read. Please check.", input: "You typed", formula: "Formula", source: "Where the name was found", asSmiles: "read as SMILES", table: "built-in name table", pubchem: "", dictionary: "built-in dictionary", opsin: "read as a systematic name (OPSIN)",
+  empty: "Fill in the field first.", sides: "Every step needs reactants and products.", long: "This is too long.", unknown: "“{input}” is not known here, and PubChem does not have it either. Try another name, a CAS number, or a SMILES.", offline: "“{input}” is not known here, and PubChem cannot be reached. Try again later, or use a SMILES.", cas_digit: "“{input}” is not a valid CAS number. Check the digits.", which: "“{input}” can mean several compounds. Choose one: ", others: "PubChem has several records for “{input}”; the first one is drawn. Use another: ", asking: "Asking PubChem…",
   failed: "This could not be drawn: {detail}", net: "The server cannot be reached. Try again later.", many: "Too many requests. Try again in a minute.",
   unbalanced: "This equation does not balance. Balanced: {suggestion}", unbalanced0: "This equation does not balance.", balanced: "Checked: atoms and charge balance.",
   open_stereo: "{count} stereocentre(s) have no configuration, so no wedges are drawn.", otherNote: "Note: {detail}",
   problem: "Something wrong or ugly? Send a screenshot and what you typed to the person who gave you this address, or open an issue on GitHub.", privacy: "Privacy", source_: "Source code",
-  ex: { molecule: ["(-)-menthol", "coumarin", "geosmin", "CC(=O)Oc1ccccc1C(=O)O"], equation: ["Fe + O2 -> Fe2O3", "N2 + 3H2 <=> 2NH3", "Ba^2+ + SO4^2- -> BaSO4 v"], reaction: ["Aspirin", "Ethyl acetate"] } } };
+  ex: { molecule: ["(-)-menthol", "106-24-1", "geosmin", "CC(=O)Oc1ccccc1C(=O)O"], equation: ["Fe + O2 -> Fe2O3", "N2 + 3H2 <=> 2NH3", "Ba^2+ + SO4^2- -> BaSO4 v"], reaction: ["Aspirin", "Ethyl acetate"] } } };
 const REACTIONS = [
   { reactants: { zh: "水杨酸 + 乙酸酐", en: "salicylic acid + acetic anhydride" }, products: { zh: "阿司匹林", en: "aspirin" }, above: "H2SO4 (cat.)", below: "85 °C, 15 min", yield: "" },
   { reactants: { zh: "乙酸 + 乙醇", en: "acetic acid + ethanol" }, products: { zh: "乙酸乙酯", en: "ethyl acetate" }, above: "H2SO4", below: "Δ", yield: "" }];
 const $ = id => document.getElementById(id);
 const make = (tag, text, attributes = {}) => { const e = document.createElement(tag); if (text) e.textContent = text; for (const k in attributes) e.setAttribute(k, attributes[k]); return e; };
 const fill = (text, values) => text.replace(/\{(\w+)\}/g, (_, k) => values[k] ?? "");
-let lang = (navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en", kind = "molecule", last = null, request = 0;
+let lang = (navigator.language || "zh").toLowerCase().startsWith("zh") ? "zh" : "en", kind = "molecule", last = null, request = 0, known = {}, choices = {};
 const W = () => WORDS[lang];
 
 function words() {
@@ -137,6 +137,11 @@ function example(text, i) {
     const r = REACTIONS[i], box = $("steps").firstChild;
     for (const k in r) box.querySelector(`[name=${k}]`).value = r[k][lang] ?? r[k];
   } else $(kind === "molecule" ? "structure" : "equation").value = text;
+}
+function swap(from, to) {
+  // Puts a chosen name in place of the one that was not clear.
+  const boxes = kind === "molecule" ? [$("structure")] : [...$("steps").querySelectorAll("[name=reactants], [name=products]")];
+  boxes.forEach(b => { b.value = b.value.split(/(\s+[+＋]\s+)/).map(part => part.trim() === from ? to : part).join(""); });
 }
 let made = 0;
 function step() {
@@ -167,19 +172,40 @@ function fields() {
   if (kind === "mechanism") return { example: $("example").value };
   return { steps: [...$("steps").children].map(box => Object.fromEntries([...box.querySelectorAll("input")].map(i => [i.name, i.value]))) };
 }
+const PUBCHEM = "https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/name/property/Title,SMILES,MolecularFormula/JSON";
+async function pubchem(input) {
+  // The records for a name or CAS number; none if PubChem does not have it.
+  const reply = await fetch(PUBCHEM, { method: "POST", body: new URLSearchParams({ name: input }), signal: AbortSignal.timeout(15000), referrerPolicy: "no-referrer" });
+  if (reply.status === 404) return [];
+  if (!reply.ok) throw new Error(reply.status);
+  return (await reply.json()).PropertyTable.Properties.filter(p => p.SMILES).slice(0, 6).map(p => ({ cid: p.CID, title: p.Title || "", formula: p.MolecularFormula, smiles: p.SMILES }));
+}
+const used = typed => { const text = JSON.stringify(typed); return Object.fromEntries(Object.entries(known).filter(([k]) => text.includes(JSON.stringify(k).slice(1, -1)))); };
 $("form").onsubmit = async event => {
   event.preventDefault();
-  const mine = ++request; let answer;
+  const mine = ++request, typed = fields(); let answer;
   $("go").disabled = true; $("go").textContent = W().busy;
-  try {
-    const reply = await fetch("/api/draw", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, style: $("style").value, ...fields() }) });
-    answer = reply.status === 429 ? { error: "many" } : await reply.json();
-  } catch { answer = { error: "net" }; }
-  if (mine !== request) return;
+  for (let turn = 0; turn < 20; turn++) {
+    try {
+      const reply = await fetch("/api/draw", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, style: $("style").value, known: used(typed), ...typed }) });
+      answer = reply.status === 429 ? { error: "many" } : await reply.json();
+    } catch { answer = { error: "net" }; }
+    if (mine !== request) return;
+    if (answer.error !== "unknown" || !answer.ask || answer.similar.length) break;
+    $("go").textContent = W().asking;
+    let found;
+    try { found = await pubchem(answer.input); } catch { answer.error = "offline"; break; }
+    if (mine !== request) return;
+    if (!found.length) break;
+    known[answer.input] = found[0]; choices[answer.input] = found;
+  }
   ready(); last = answer; show(answer);
 };
 function show(a) {
   const out = $("out"), note = (text, cls = "") => make("p", text, { class: `note ${cls}` });
+  const pick = (text, options) => { const p = note(text, "warn"); options.forEach(([label, act]) => { const b = make("button", label, { type: "button", class: "link" }); b.onclick = act; p.append(b, " "); }); return p; };
+  if (a.error === "unknown" && a.similar.length) {
+    out.replaceChildren(pick(fill(W().which, a), a.similar.map(name => [name, () => { swap(a.input, name); $("form").requestSubmit(); }]))); return; }
   if (a.error) { out.replaceChildren(note(fill(W()[a.error] || W().failed, a), "bad")); return; }
   const figure = make("div", "", { id: "figure" });
   figure.append(make("img", "", { src: a.links.svg, width: Math.round(a.width * 2), alt: W().tabs[kind] }));
@@ -193,10 +219,12 @@ function show(a) {
   }
   for (const f in a.links) files.append(make("a", f === "cdxml" ? W().editable : f.toUpperCase(), { href: a.links[f], download: "" }));
   const notes = a.notes.map(n => n.code === "balanced" ? note(W().balanced) : n.code === "unbalanced" ? note(fill(n.suggestion ? W().unbalanced : W().unbalanced0, n), "warn") : n.code === "open_stereo" ? note(fill(W().open_stereo, n), "warn") : note(fill(W().otherNote, n), "warn"));
+  for (const r of a.read) if (r.source === "pubchem" && (choices[r.input] || []).length > 1)
+    notes.push(pick(fill(W().others, r), choices[r.input].filter(c => c.cid !== known[r.input].cid).map(c => [`${c.title} (${c.formula}, CID ${c.cid})`, () => { known[r.input] = c; $("form").requestSubmit(); }])));
   out.replaceChildren(figure, files, ...notes);
   if (a.read.length) {
     const table = make("table"), row = (tag, cells) => { const tr = make("tr"); tr.append(...cells.map(c => make(tag, c))); return tr; };
-    table.append(row("th", [W().input, W().formula, "SMILES", W().source]), ...a.read.map(r => row("td", [r.input, r.formula, r.smiles, [W()[r.source] || W().asSmiles, r.record].filter(Boolean).join(" · ")])));
+    table.append(row("th", [W().input, W().formula, "SMILES", W().source]), ...a.read.map(r => row("td", [r.input, r.formula, r.smiles, [W()[r.source] ?? W().asSmiles, r.record].filter(Boolean).join(" · ")])));
     out.append(make("p", W().read), table);
   }
 }
