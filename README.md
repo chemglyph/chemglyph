@@ -202,7 +202,7 @@ belongs to several compounds you get the list, not a guess.
 
 ## MCP server
 
-**Claude Desktop, one click.** From the next release on, download
+**Claude Desktop, one click.** Download
 `chemglyph.mcpb` from the
 [releases page](https://github.com/chemglyph/chemglyph/releases) and open it.
 It needs neither Python nor a terminal, and its settings hold the folder for
@@ -289,7 +289,7 @@ quality gates are in [docs/SPEC.md](docs/SPEC.md); release notes are in
   Document 1996 settings first), a verification report with every render,
   automated layout checks, abbreviations, compound numbers, PDF and MOL
   output.
-- 0.3 (on main, not released yet): formulas and equations with balance
+- 0.3 (released): formulas and equations with balance
   checks, reaction schemes on the shared scale, CDXML for ChemDraw, and
   optional PubChem name lookup.
 - 0.4: one-click installation, an object API for compounds and figures, and

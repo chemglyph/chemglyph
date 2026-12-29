@@ -4,7 +4,10 @@ Each version below is a PyPI release. The tag `vX.Y.Z` marks the exact
 commit the release was built from; for 0.1.0 to 0.1.2 this was verified by
 comparing every file in the published sdist against the repository history.
 
-## Unreleased
+## 0.3.0 (2026-12-29)
+
+Formulas and equations, reaction schemes at journal scale, files for ChemDraw,
+and a one-click extension for Claude Desktop.
 
 ### Added
 
@@ -51,7 +54,6 @@ comparing every file in the published sdist against the repository history.
   each other and amantadine's cage was bent by the ring repair. Layout
   scoring now weighs one badly shortened bond above several slightly uneven
   ones.
-
 - English names resolve again: `parse_name` and the `name=` check called a
   function py2opsin does not have, so with `chemglyph[opsin]` installed every
   English name came back as "could not be checked". The tests for it were

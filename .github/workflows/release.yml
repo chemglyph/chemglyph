@@ -51,6 +51,13 @@ jobs:
           mkdir -p extension
           python scripts/build_mcpb.py
           mv dist/chemglyph.mcpb extension/
+          python - <<'PY'
+          import os, re
+          version = os.environ["GITHUB_REF_NAME"].removeprefix("v")
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          section = re.search(rf"^## {re.escape(version)} .*?\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+          open("extension/notes.md", "w", encoding="utf-8").write(section[1].strip() + "\n")
+          PY
 
       - uses: actions/upload-artifact@v4
         with:
@@ -92,4 +99,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" chemglyph.mcpb \
             --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" \
-            --notes "See [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)."
+            --notes-file notes.md
