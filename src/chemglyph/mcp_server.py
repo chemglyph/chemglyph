@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from mcp.server.mcpserver import MCPServer
-from mcp.types import ImageContent, TextContent
+from mcp.types import ImageContent, TextContent, ToolAnnotations
 
 from . import (
     __version__,
@@ -39,9 +39,15 @@ server = MCPServer(
     version=__version__,
 )
 
+# The render tools save each figure as a new file and never replace one.
+_WRITES = ToolAnnotations(read_only_hint=False, destructive_hint=False)
+_READS = ToolAnnotations(read_only_hint=True, destructive_hint=False)
+
 
 @server.tool(
     name="render_molecule",
+    title="Draw a molecule",
+    annotations=_WRITES,
     description=(
         "Draw a single chemical structure as PNG and return it as an image the "
         "chat client can display, plus canonical SMILES, formula, molecular "
@@ -140,6 +146,8 @@ def render_molecule_tool(
 
 @server.tool(
     name="render_equation",
+    title="Typeset a chemical equation",
+    annotations=_WRITES,
     description=(
         "Typeset a chemical formula or equation written as text and check that it "
         "balances. Use this for formulas and equations (H2SO4, 2H2 + O2 -> 2H2O), and "
@@ -200,6 +208,8 @@ def render_equation_tool(
 
 @server.tool(
     name="render_reaction",
+    title="Draw a reaction scheme",
+    annotations=_WRITES,
     description=(
         "Draw a reaction scheme or synthesis route with structures, at journal scale, and "
         "return it as a PNG the chat client can display. Each reactant and product is a "
@@ -259,6 +269,8 @@ def render_reaction_tool(
 
 @server.tool(
     name="validate_structure",
+    title="Check a structure",
+    annotations=_READS,
     description=(
         "Validate a structure string and return errors plus automatic fixes. "
         "Use this when a SMILES may be malformed and you need a repair "
@@ -278,6 +290,8 @@ def validate_structure_tool(structure: str) -> list[TextContent]:
 
 @server.tool(
     name="parse_name",
+    title="Find a structure by name",
+    annotations=_READS,
     description=(
         "Convert a chemical name into canonical SMILES. Use this when the user "
         "gives a name like 'caffeine' or '阿司匹林' and you need SMILES: it is "

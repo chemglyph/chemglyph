@@ -68,3 +68,20 @@ jobs:
 
       - name: Run tests
         run: pytest
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build the hosted server's image and draw with it
+        run: |
+          docker build -t chemglyph .
+          docker run -d --name server -m 1g -p 8080:8080 chemglyph
+          curl --fail --retry 20 --retry-delay 1 --retry-all-errors http://localhost:8080/health
+          docker exec server python -c "
+          import urllib.request
+          from chemglyph.hosted import pack
+          link = 'http://localhost:8080/f/' + pack('molecule', {'structure': 'CCO'}) + '/molecule.png'
+          assert urllib.request.urlopen(link).read().startswith(b'\x89PNG')
+          "
+          test -z "$(docker logs server 2>&1 | grep -i -E 'error|traceback')"

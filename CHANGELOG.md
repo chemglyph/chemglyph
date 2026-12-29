@@ -4,6 +4,16 @@ Each version below is a PyPI release. The tag `vX.Y.Z` marks the exact
 commit the release was built from; for 0.1.0 to 0.1.2 this was verified by
 comparing every file in the published sdist against the repository history.
 
+## Unreleased
+
+### Added
+
+- A hosted server for AI apps in the browser (`python -m chemglyph.hosted`):
+  the same tools over HTTP, with download links instead of files. It stores
+  and logs nothing. docs/hosting.md has the container, the limits, and the
+  deployment.
+- The MCP tools carry titles and read-only or write annotations.
+
 ## 0.3.0 (2026-12-29)
 
 Formulas and equations, reaction schemes at journal scale, files for ChemDraw,
