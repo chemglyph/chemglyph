@@ -1,0 +1,24 @@
+{
+  "name": "dsh-chemglyph",
+  "version": "0.1.0",
+  "description": "Chemical structures, equations, reaction schemes and mechanisms for DeepSeek Harness, drawn at journal sizes and checked.",
+  "keywords": ["dsh-plugin", "deepseek-harness", "dsh", "chemistry", "mcp", "smiles", "chemdraw", "reaction-mechanism"],
+  "license": "MIT",
+  "homepage": "https://github.com/chemglyph/chemglyph/tree/main/integrations/dsh",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/chemglyph/chemglyph.git",
+    "directory": "integrations/dsh"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "icon": "./icon.svg",
+  "files": ["lib", "skill", "cordis.patch.yml", "icon.svg", "README.md", "LICENSE"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
+  "engines": { "node": ">=22.19" }
+}

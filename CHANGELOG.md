@@ -22,6 +22,9 @@ comparing every file in the published sdist against the repository history.
   offline, without Java and without asking PubChem. It is built from Wikidata
   (CC0) by `scripts/make_name_table.py`.
 
+- A plugin for DeepSeek Harness in `integrations/dsh`: the tools of the hosted
+  server and a skill that explains them.
+
 ### Changed
 
 - The charge of a bare carbon vertex (a carbocation) sits in the widest gap

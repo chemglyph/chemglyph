@@ -1,0 +1,11 @@
+- insert:
+    # The drawing tools, as mcp__chemglyph__render_molecule and so on.
+    - id: chemglyph
+      name: '@deepseek-ai/dsh-mcp-client'
+      config:
+        serverName: chemglyph
+        transport: streamable-http
+        url: https://chemglyph.fly.dev/mcp
+    # How to use them well: the /chemglyph skill.
+    - id: chemglyph-skill
+      name: dsh-chemglyph

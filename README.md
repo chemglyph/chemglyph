@@ -222,10 +222,10 @@ belongs to several compounds you get the list, not a guess.
 
 ## MCP server
 
-**In the browser, nothing to install.** In Claude, open Settings, then
-Connectors, add a custom connector, and enter
-`https://chemglyph.fly.dev/mcp`. There is no account, and nothing you submit
-is stored ([privacy](https://chemglyph.fly.dev/privacy)). For unpublished
+**In the browser, nothing to install.** In Claude, open the connector
+directory, search for ChemGlyph, and connect it. Other apps that accept a
+remote MCP server use the address `https://chemglyph.fly.dev/mcp`. There is
+no account, and nothing you submit is stored ([privacy](https://chemglyph.fly.dev/privacy)). For unpublished
 structures, use one of the local versions below.
 
 **Claude Desktop, one click.** Download
@@ -234,6 +234,11 @@ structures, use one of the local versions below.
 It needs neither Python nor a terminal, and its settings hold the folder for
 figures and the PubChem switch. To build it yourself:
 `python scripts/build_mcpb.py`.
+
+**DeepSeek Harness.** `dsh plugin --profile web add
+"github:chemglyph/chemglyph#path:/integrations/dsh"`, then restart dsh. See
+[integrations/dsh](integrations/dsh/README.md), also for a setup that keeps
+everything on your computer.
 
 **Any other client.** Run the console script (stdio transport):
 
