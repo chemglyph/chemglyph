@@ -27,6 +27,11 @@ comparing every file in the published sdist against the repository history.
 - The charge of a bare carbon vertex (a carbocation) sits in the widest gap
   between its bonds and no longer shortens one of them.
 
+### Fixed
+
+- PNG files with a white background had a partly transparent last row and
+  column, which showed as a thin dark line on other backgrounds.
+
 ## 0.3.0 (2026-12-29)
 
 Formulas and equations, reaction schemes at journal scale, files for ChemDraw,

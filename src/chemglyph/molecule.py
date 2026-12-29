@@ -601,7 +601,23 @@ def _rasterize_pt_svg(svg: str, dpi: int) -> bytes:
         raise ChemGlyphRenderError("PNG output needs resvg-py (pip install resvg-py)") from exc
     # resvg takes unitless sizes; one user unit per point, scaled to the dpi.
     unitless = re.sub(r'(width|height)="([\d.]+)pt"', r'\1="\2"', svg, count=2)
+    unitless = _BACKGROUND.sub(_past_the_edge, unitless, count=1)
     return bytes(resvg_py.svg_to_bytes(svg_string=unitless, zoom=dpi / 72.0))
+
+
+_BACKGROUND = re.compile(
+    r'<rect x="([-\d.]+)" y="([-\d.]+)" width="([\d.]+)" height="([\d.]+)" (?=fill=)'
+)
+
+
+def _past_the_edge(match: re.Match[str]) -> str:
+    """The background, larger than the page.
+
+    The page is rounded up to whole pixels, so a background of its exact size
+    left the last row and column partly transparent.
+    """
+    x, y, width, height = map(float, match.groups())
+    return f'<rect x="{x - 50}" y="{y - 50}" width="{width + 100}" height="{height + 100}" '
 
 
 def _parse_structure(structure: str) -> Chem.Mol:

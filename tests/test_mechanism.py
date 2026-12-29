@@ -305,3 +305,19 @@ def test_unreadable_structure_names_its_place() -> None:
 def test_routing_without_arrows() -> None:
     frame = _parse_frames([{"species": ["CCO"]}])[0]
     assert _route(frame, np.zeros((1, 4)), PROFILES["screen"], True) == []
+
+
+def test_white_background_reaches_every_edge() -> None:
+    from io import BytesIO
+
+    image = pytest.importorskip("PIL.Image")
+    scheme = {"steps": [{"reactants": ["CCO"], "products": ["CC=O"]}]}
+    white = {"fmt": "png", "transparent": False}
+    for data in (
+        chemglyph.render_molecule("CC(=O)Oc1ccccc1C(=O)O", style="textbook", **white).data,
+        chemglyph.render_equation("N2 + 3 H2 <=> 2 NH3", **white).data,
+        chemglyph.render_scheme(scheme, **white).data,
+        chemglyph.render_mechanism({"frames": TEXTBOOK["aldol"]}, **white).data,
+    ):
+        alpha = np.array(image.open(BytesIO(data)).convert("RGBA"))[..., 3]
+        assert alpha.min() == 255
