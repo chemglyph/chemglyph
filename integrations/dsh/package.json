@@ -11,14 +11,14 @@
     "directory": "integrations/dsh"
   },
   "type": "module",
-  "main": "lib/index.js",
+  "main": "index.js",
   "exports": {
-    ".": "./lib/index.js",
+    ".": "./index.js",
     "./cordis.patch.yml": "./cordis.patch.yml",
     "./package.json": "./package.json"
   },
   "icon": "./icon.svg",
-  "files": ["lib", "skill", "cordis.patch.yml", "icon.svg", "README.md", "LICENSE"],
+  "files": ["index.js", "skill", "cordis.patch.yml", "icon.svg", "README.md", "LICENSE"],
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } },
   "engines": { "node": ">=22.19" }
 }
