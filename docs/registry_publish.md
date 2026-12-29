@@ -1,6 +1,6 @@
 # Publishing ChemGlyph to the official MCP registry
 
-Status: published. `io.github.random-orbit/chemglyph` version `0.3.0` is the
+Status: published. `io.github.random-orbit/chemglyph` version `0.4.0` is the
 latest entry in the official registry (verified via the public v0 API on
 2026-12-29).
 The registry is in preview; its flow may change.

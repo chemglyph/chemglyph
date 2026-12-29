@@ -8,6 +8,9 @@ comparing every file in the published sdist against the repository history.
 
 ### Added
 
+- A drawing page on the hosted server (`/draw`, in Chinese and English) for
+  people without an AI app: structures by name or SMILES, equations, reaction
+  schemes, and twelve example mechanisms, to copy or download.
 - `check_name(structure, name)` says whether a structure is the one that a
   name stands for, including its configuration, without drawing it.
 - The hosted server answers `/api/name` and `/api/check` in JSON for programs

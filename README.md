@@ -226,6 +226,9 @@ program, in JSON: see [docs/http_api.md](docs/http_api.md).
 
 ## MCP server
 
+**Without an AI app.** Open <https://chemglyph.fly.dev/draw> (中文 / English),
+type a name, an equation, or a reaction, and download the figure.
+
 **In the browser, nothing to install.** In Claude, open the connector
 directory, search for ChemGlyph, and connect it. Other apps that accept a
 remote MCP server use the address `https://chemglyph.fly.dev/mcp`. There is

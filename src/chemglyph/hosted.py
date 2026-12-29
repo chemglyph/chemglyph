@@ -13,7 +13,8 @@ addresses), ``CHEMGLYPH_ONLINE`` (also look names up in PubChem; off), and
 ``CHEMGLYPH_METRICS_PORT`` (serve the number of requests of each kind there,
 for monitoring; off).
 
-Programs that do not speak MCP can use ``/api/name`` and ``/api/check``; see
+People without an AI app can draw on the page ``/draw``. Programs that do not
+speak MCP can use ``/api/name`` and ``/api/check``; see
 docs/http_api.md.
 """
 
@@ -43,6 +44,7 @@ from . import (
     __version__,
     mcp_server,
     naming,
+    page,
     render_equation,
     render_mechanism,
     render_molecule,
@@ -182,6 +184,17 @@ def _draw_file(tool: str, arguments: dict[str, Any], fmt: str) -> bytes | str:
     return data.encode() if isinstance(data, str) else data
 
 
+def _draw_on_page(fields: Any) -> dict[str, Any]:
+    """Check what someone typed on ``/draw``; see :mod:`chemglyph.page`."""
+    answer = page.draw(fields if isinstance(fields, dict) else {})
+    if "tool" in answer:
+        try:
+            _check_size(answer["tool"], answer["arguments"])
+        except ChemGlyphError as exc:
+            return {"error": "failed", "detail": str(exc)}
+    return answer
+
+
 def _look_up(name: str) -> tuple[int, dict[str, Any]]:
     """HTTP status and answer of ``/api/name``."""
     try:
@@ -236,12 +249,19 @@ def unpack(token: str) -> tuple[str, dict[str, Any]]:
     return tool, arguments
 
 
-def _links(base: str, tool: str, arguments: dict[str, Any]) -> str:
+def _addresses(base: str, tool: str, arguments: dict[str, Any]) -> dict[str, str]:
+    """The figure's address in each format; empty if it does not fit in one."""
     token = pack(tool, arguments)
     if len(token) > MAX_LINK:
+        return {}
+    return {fmt: f"{base}/f/{token}/{tool}.{fmt}" for fmt in _FORMATS[tool]}
+
+
+def _links(base: str, tool: str, arguments: dict[str, Any]) -> str:
+    addresses = _addresses(base, tool, arguments)
+    if not addresses:
         return "This figure is too large for download links; save the image from the chat."
-    lines = [f"{fmt}: {base}/f/{token}/{tool}.{fmt}" for fmt in _FORMATS[tool]]
-    return "Download links:\n" + "\n".join(lines)
+    return "Download links:\n" + "\n".join(f"{fmt}: {url}" for fmt, url in addresses.items())
 
 
 # --- the server -----------------------------------------------------------------
@@ -488,6 +508,36 @@ def build_server(pool: WorkerPool, base: str, usage: Usage | None = None) -> MCP
     async def api_check(request: Request) -> Response:
         return await answer("check", _compare, ("name", "structure"), request)
 
+    @server.custom_route("/draw", methods=["GET"])
+    async def drawing_page(request: Request) -> Response:
+        reply = _page("draw.html", base, mechanisms=_MECHANISMS)
+        reply.headers["Content-Security-Policy"] = (
+            "default-src 'none'; img-src 'self'; connect-src 'self'; form-action 'none'; "
+            "script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'"
+        )
+        return reply
+
+    @server.custom_route("/api/draw", methods=["POST"])
+    async def api_draw(request: Request) -> Response:
+        try:
+            body = await request.body()
+            if len(body) > MAX_TEXT:
+                return JSONResponse({"error": "long"}, 413)
+            fields = json.loads(body)
+        except ValueError:
+            return JSONResponse({"error": "failed", "detail": "not JSON"}, 400)
+        try:
+            result = await pool.run(_draw_on_page, fields)
+        except WorkerError as exc:
+            result = {"error": "failed", "detail": str(exc)}
+        if "tool" in result:
+            kind, arguments = result.pop("tool"), result.pop("arguments")
+            result["links"] = _addresses("", kind, arguments)
+            if not result["links"]:
+                result = {"error": "long"}
+        usage.add("page", "error" not in result)
+        return JSONResponse(result)
+
     @server.custom_route("/health", methods=["GET"])
     async def health(request: Request) -> Response:
         return JSONResponse({"status": "ok", "version": __version__})
@@ -517,9 +567,17 @@ async def _icon(request: Request) -> Response:
     )
 
 
-def _page(name: str, base: str) -> HTMLResponse:
+# The page only needs the names; the frames stay on the server.
+_MECHANISMS = json.dumps(
+    [{key: m[key] for key in ("id", "zh", "en")} for m in page.mechanisms()], ensure_ascii=False
+)
+
+
+def _page(name: str, base: str, **values: str) -> HTMLResponse:
     text = (resources.files("chemglyph") / "pages" / name).read_text(encoding="utf-8")
-    return HTMLResponse(text.replace("{{base}}", base).replace("{{version}}", __version__))
+    for key, value in {"base": base, "version": __version__, **values}.items():
+        text = text.replace("{{" + key + "}}", value)
+    return HTMLResponse(text)
 
 
 def build_app(pool: WorkerPool, base: str, rate: int = 600, usage: Usage | None = None):

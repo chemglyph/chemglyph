@@ -374,3 +374,30 @@ def test_usage_is_counted_without_content(tmp_path) -> None:
         'chemglyph_requests_total{kind="molecule",result="error"} 1',
         'chemglyph_requests_total{kind="molecule",result="ok"} 1',
     ]
+
+
+def _post(url: str, body: bytes) -> tuple[int, dict]:
+    request = urllib.request.Request(url, body, {"Content-Type": "application/json"})
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(request, timeout=60) as answer:
+            return answer.status, json.loads(answer.read())
+    except urllib.error.HTTPError as error:
+        return error.code, json.loads(error.read())
+
+
+def test_drawing_page(base: str) -> None:
+    status, headers, body = _get(f"{base}/draw")
+    text = body.decode()
+    assert status == 200 and "{{" not in text and "羟醛加成" in text
+    assert "default-src 'none'" in headers["content-security-policy"]
+    assert not re.search(r"""(?:src|href)=["']https?://(?!github\.com)""", text)
+    fields = {"kind": "molecule", "style": "acs1996", "structure": "香豆素"}
+    status, answer = _post(f"{base}/api/draw", json.dumps(fields).encode())
+    assert status == 200 and set(answer["links"]) == {"png", "svg", "pdf", "cdxml"}
+    assert _get(base + answer["links"]["png"])[2].startswith(b"\x89PNG")
+    fields["structure"] = "no such compound"
+    assert _post(f"{base}/api/draw", json.dumps(fields).encode())[1]["error"] == "unknown"
+    assert _post(f"{base}/api/draw", b"{")[0] == 400
+    assert _post(f"{base}/api/draw", b"[1]")[1]["error"] == "failed"
+    assert _post(f"{base}/api/draw", b'"' + b"x" * 100_001 + b'"')[0] == 413
