@@ -95,6 +95,7 @@ def test_tools_are_marked_for_the_directory(base: str) -> None:
         "render_molecule",
         "render_equation",
         "render_reaction",
+        "render_mechanism",
         "validate_structure",
         "parse_name",
     }
@@ -132,6 +133,43 @@ def test_equation_and_reaction(base: str) -> None:
     assert "verified: True" in content[1].text
     (url,) = re.findall(r"^cdxml: (\S+)$", content[2].text, re.M)
     assert b"ReactionStepReactants" in _get(url)[2]
+
+
+SN2 = {
+    "frames": [
+        {
+            "species": ["[OH-:1]", "[CH3:2][Br:3]"],
+            "arrows": [{"from": 1, "to": 2}, {"from": [2, 3], "to": 3}],
+        },
+        {"species": ["CO", "[Br-]"]},
+    ],
+    "style": "acs1996",
+}
+
+
+def test_mechanism_and_its_links(base: str) -> None:
+    content = _call(base, "render_mechanism", {"spec": SN2})
+    assert "frame 1: arrows agrees" in content[1].text
+    urls = dict(re.findall(r"^(\w+): (http\S+)$", content[2].text, re.M))
+    starts = {"png": b"\x89PNG", "svg": b"<svg", "pdf": b"%PDF", "cdxml": b"<?xml"}
+    assert set(urls) == set(starts)
+    for fmt, url in urls.items():
+        assert _get(url)[2].startswith(starts[fmt]), fmt
+    one_arrow = {"frames": [{**SN2["frames"][0], "arrows": [{"from": 1, "to": 2}]}]}
+    assert "impossible" in _call(base, "render_mechanism", {"spec": one_arrow})[1].text
+
+
+def test_mechanism_limits(base: str) -> None:
+    frame = SN2["frames"][0]
+    for spec, word in (
+        ({"frames": [frame] * 13}, "frames"),
+        ({"frames": [{**frame, "arrows": frame["arrows"] * 7}]}, "arrows"),
+        ({"frames": [{"species": ["C" * (3 * MAX_ATOMS + 1)]}]}, "atoms"),
+        ({"frames": [1]}, "frame"),
+        ({}, "frames"),
+    ):
+        (part,) = _call(base, "render_mechanism", {"spec": spec})
+        assert part.text.startswith("ChemGlyph error") and word in part.text, spec
 
 
 def test_errors_are_messages(base: str) -> None:

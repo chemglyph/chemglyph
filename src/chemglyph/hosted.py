@@ -31,13 +31,22 @@ from mcp.types import ImageContent, TextContent, ToolAnnotations
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, Response
 
-from . import __version__, mcp_server, naming, render_equation, render_molecule, render_scheme
+from . import (
+    __version__,
+    mcp_server,
+    naming,
+    render_equation,
+    render_mechanism,
+    render_molecule,
+    render_scheme,
+)
 from .errors import ChemGlyphError
 from .naming import online_default
 from .workers import WorkerError, WorkerPool
 
 MAX_ATOMS = 300
 MAX_STEPS = 12
+MAX_ARROWS = 12  # in one frame of a mechanism
 MAX_TEXT = 100_000  # a large molfile
 MAX_LINK = 6_000  # longer links break in some browsers and chats
 MEDIA = {
@@ -50,6 +59,7 @@ _FORMATS = {
     "molecule": ("png", "svg", "pdf", "cdxml"),
     "equation": ("png", "svg", "pdf"),
     "reaction": ("png", "svg", "pdf", "cdxml"),
+    "mechanism": ("png", "svg", "pdf", "cdxml"),
 }
 _ARGUMENTS = {
     "molecule": {
@@ -63,6 +73,11 @@ _ARGUMENTS = {
     },
     "equation": {"equation", "style", "balance", "max_width_pt"},
     "reaction": {"spec"},
+    "mechanism": {"spec"},
+}
+_DRAWN_IN_STEPS = {
+    "reaction": ("steps", ("reactants", "products")),
+    "mechanism": ("frames", ("species",)),
 }
 # What the local tools say about files does not hold here.
 _LOCAL_TEXT = [
@@ -94,20 +109,24 @@ def _check_size(tool: str, arguments: dict[str, Any]) -> None:
     structures = []
     if tool == "molecule":
         structures = [arguments["structure"]]
-    elif tool == "reaction":
-        steps = arguments["spec"].get("steps")
+    elif tool in _DRAWN_IN_STEPS:
+        key, sides = _DRAWN_IN_STEPS[tool]
+        steps = arguments["spec"].get(key)
         if isinstance(steps, list):
             if len(steps) > MAX_STEPS:
-                raise ChemGlyphError(f"a scheme can have at most {MAX_STEPS} steps here")
+                raise ChemGlyphError(f"a {tool} can have at most {MAX_STEPS} {key} here")
             for step in steps:
-                for side in ("reactants", "products"):
+                arrows = step.get("arrows") if isinstance(step, dict) else None
+                if isinstance(arrows, list) and len(arrows) > MAX_ARROWS:
+                    raise ChemGlyphError(f"a frame can have at most {MAX_ARROWS} arrows here")
+                for side in sides:
                     entries = step.get(side) if isinstance(step, dict) else None
                     for entry in entries if isinstance(entries, list) else []:
                         text = entry.get("structure") if isinstance(entry, dict) else entry
                         if isinstance(text, str):
                             structures.append(text)
     if len(structures) > 4 * MAX_STEPS:
-        raise ChemGlyphError("the scheme has too many structures")
+        raise ChemGlyphError("the figure has too many structures")
     for text in structures:
         # An upper bound: every atom of a SMILES or a molfile line has a letter.
         atoms = text.count("\n") if "\n" in text else sum(c.isalpha() for c in text)
@@ -120,6 +139,7 @@ def _call_tool(tool: str, arguments: dict[str, Any]) -> list[dict]:
         "molecule": mcp_server.render_molecule_tool,
         "equation": mcp_server.render_equation_tool,
         "reaction": mcp_server.render_reaction_tool,
+        "mechanism": mcp_server.render_mechanism_tool,
         "validate": mcp_server.validate_structure_tool,
         "name": mcp_server.parse_name_tool,
     }
@@ -143,6 +163,8 @@ def _draw_file(tool: str, arguments: dict[str, Any], fmt: str) -> bytes | str:
             data = render_molecule(fmt=fmt, **arguments).data
         elif tool == "equation":
             data = render_equation(fmt=fmt, **arguments).data
+        elif tool == "mechanism":
+            data = render_mechanism(arguments["spec"], fmt).data
         else:
             data = render_scheme(arguments["spec"], fmt).data
     except (ChemGlyphError, TypeError, KeyError) as exc:
@@ -321,6 +343,10 @@ def build_server(pool: WorkerPool, base: str) -> MCPServer:
     @tool("render_reaction", "Draw a reaction scheme")
     async def reaction(spec: dict[str, Any]) -> list[ImageContent | TextContent]:
         return await call("reaction", {"spec": spec})
+
+    @tool("render_mechanism", "Draw a reaction mechanism")
+    async def mechanism(spec: dict[str, Any]) -> list[ImageContent | TextContent]:
+        return await call("mechanism", {"spec": spec})
 
     @tool("validate_structure", "Check a structure")
     async def validate(structure: str) -> list[ImageContent | TextContent]:
