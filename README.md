@@ -273,8 +273,16 @@ on every commit.
   places). Passing a molfile with your own coordinates avoids them. The
   list is in `tests/test_corpus.py`.
 - Full automatic Chinese name-to-structure parsing is not implemented;
-  Common English and Chinese names resolve through a built-in table, other
-  systematic English names through OPSIN.
+  Chinese names resolve through the built-in table plus an optional
+  translator hook.
+
+## Roadmap
+
+Work proceeds in phases, and each phase ships as a minor version once its
+exit criteria pass. The plan, the standards ChemGlyph follows, and the
+quality gates are in [docs/SPEC.md](docs/SPEC.md); release notes are in
+[CHANGELOG.md](CHANGELOG.md).
+
 - 0.1.3: fixes and release hygiene.
 - 0.2 (released): molecules done right. One fixed physical scale for every
   drawing, style profiles measured against published standards (ACS
