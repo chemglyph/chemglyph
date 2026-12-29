@@ -4,7 +4,10 @@ Each version below is a PyPI release. The tag `vX.Y.Z` marks the exact
 commit the release was built from; for 0.1.0 to 0.1.2 this was verified by
 comparing every file in the published sdist against the repository history.
 
-## Unreleased
+## 0.4.0 (2026-12-29)
+
+Mechanisms with curved arrows, 110,000 compound names offline, and a hosted
+server that needs no installation.
 
 ### Added
 
@@ -21,7 +24,6 @@ comparing every file in the published sdist against the repository history.
   Names such as aspirin, geosmin, or (-)-menthol now resolve and are checked
   offline, without Java and without asking PubChem. It is built from Wikidata
   (CC0) by `scripts/make_name_table.py`.
-
 - A plugin for DeepSeek Harness in `integrations/dsh`: the tools of the hosted
   server and a skill that explains them.
 

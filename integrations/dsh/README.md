@@ -41,6 +41,6 @@ To keep everything on your own computer, install [uv](https://docs.astral.sh/uv/
 
 If the file has only `[]`, replace it. Check the change before you send anything confidential: `dsh --profile web --dump-config` must show `transport: stdio` under `id: chemglyph`, and no `url`.
 
-Mechanisms need a ChemGlyph release after 0.3.0 in this mode.
+Mechanisms need ChemGlyph 0.4.0 or later in this mode.
 
 MIT license.

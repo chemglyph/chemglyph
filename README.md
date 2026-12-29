@@ -324,10 +324,10 @@ quality gates are in [docs/SPEC.md](docs/SPEC.md); release notes are in
 - 0.3 (released): formulas and equations with balance
   checks, reaction schemes on the shared scale, CDXML for ChemDraw, and
   optional PubChem name lookup.
-- 0.4: one-click installation, an object API for compounds and figures, and
-  visual regression tests.
-- 0.5: mechanisms with curved arrows, checked by electron count (on main,
-  not yet released).
+- 0.4 (released): mechanisms with curved arrows, checked by electron count,
+  110,000 compound names offline, and a hosted server.
+- 0.5: an object API for compounds and figures, visual regression tests, and
+  reactions read from RXN files and reaction SMILES.
 
 ## Non-goals
 
